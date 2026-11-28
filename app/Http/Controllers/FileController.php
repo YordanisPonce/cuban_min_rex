@@ -524,7 +524,7 @@ class FileController extends Controller
 
         $cart->cart_items()->create([
             'file_id' => $id,
-            'amount' => File::find($id)?->price,
+            'amount' => floatval(File::find($id)?->price) ?? 4.99,
         ]);
 
         return redirect()->back()->with('success', 'Archivo añadido al carrito.');

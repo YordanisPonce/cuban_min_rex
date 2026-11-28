@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Checkout')
-@section('robots', 'noindex, follow')
+@section('robots', 'noindex, nofollow')
 
 @push('styles')
     <style>

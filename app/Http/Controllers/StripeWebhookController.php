@@ -348,6 +348,25 @@ class StripeWebhookController extends CashierController
             $values['stripe_id'] = $stripeSubscriptionId;
         }
 
+        $sucs = $user->getActiveSuscription();
+
+        if (!$sucs) {
+            Subscription::create([
+                'user_id' => $user->id,
+                'type' => 'default',
+                'stripe_status' => 'active',
+                'stripe_price' => $priceId ?? $plan->stripe_price_id,
+                'quantity' => 1,
+                'plan_name' => $plan->name,
+                'plan_price' => $plan->price,
+                'max_downloads' => $plan->downloads,
+                'ends_at' => $periodEnd,
+                'canceled_at' => null,
+            ]);
+        } else {
+            $sucs->update($values);
+        }
+
         Subscription::updateOrCreate(['user_id' => $user->id], $values);
     }
 

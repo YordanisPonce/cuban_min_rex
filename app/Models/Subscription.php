@@ -22,4 +22,10 @@ class Subscription extends Model
         'ends_at',
         'canceled_at'
     ];
+
+    protected $casts = [
+        'ends_at'       => 'datetime',
+        'canceled_at'   => 'datetime',
+        'trial_ends_at' => 'datetime',
+    ];
 }

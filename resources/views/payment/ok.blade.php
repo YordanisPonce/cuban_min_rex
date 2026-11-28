@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('robots', 'noindex, follow')
+@section('robots', 'noindex, nofollow')
 
 @push('styles')
     <style>

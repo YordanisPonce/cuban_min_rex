@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Cart;
 use App\Models\Order;
 use App\Models\Plan;
 use App\Models\Sale;
@@ -257,6 +256,27 @@ class PaypalWebhookController extends Controller
                         $order->status = 'failed';
                         $order->save();
 
+                        if ($order->user && $order->plan) {
+                            $order->user->current_plan_id = $order->plan->id;
+                            $order->user->plan_start_at = Carbon::now();
+                            $order->user->plan_expires_at = Carbon::now();
+                            $order->user->save();
+
+                            Subscription::updateOrCreate(
+                                ['user_id' => $order->user->id],
+                                [
+                                    'type' => 'paypal',
+                                    'stripe_id' => $order->paypal_subscription_id ?? $order->paypal_order_id,
+                                    'stripe_status' => 'CANCELLED',
+                                    'plan_name' => $order->plan->name,
+                                    'plan_price' => $order->plan->price,
+                                    'max_downloads' => $order->plan->downloads,
+                                    'ends_at' => Carbon::now(),
+                                    'canceled_at' => Carbon::now(),
+                                ]
+                            );
+                        }
+
                         NotificationController::sendSistemNtf(
                             $order->user_id,
                             "Pago de Suscripción Denegado",
@@ -314,7 +334,6 @@ class PaypalWebhookController extends Controller
                     'status' => $status,
                 ]);
 
-                // Activar trial de 5 dias en lo que paypal confirma el pago
                 $user = User::find($order->user_id);
                 $plan = Plan::find($order->plan_id);
                 if ($user && $plan) {
@@ -354,7 +373,7 @@ class PaypalWebhookController extends Controller
                 $subscription = Subscription::where('stripe_id', $subscriptionId)->first();
                 if ($subscription) {
                     $subscription->stripe_status = 'CANCELLED';
-                    $subscription->ends_at = Carbon::now();
+                    $subscription->canceled_at = Carbon::now();
                     $subscription->save();
                 }
 
@@ -422,9 +441,11 @@ class PaypalWebhookController extends Controller
         $user->plan_expires_at = Carbon::now()->addMonths($plan->duration_months);
         $user->save();
 
-        Subscription::updateOrCreate(
-            ['user_id' => $user->id],
-            [
+        $sucs = $user->getActiveSuscription();
+
+        if (!$sucs) {
+            Subscription::create([
+                'user_id' => $user->id,
                 'type' => 'paypal',
                 'stripe_id' => $order->paypal_subscription_id ?? $order->paypal_order_id,
                 'stripe_status' => 'ACTIVE',
@@ -432,8 +453,18 @@ class PaypalWebhookController extends Controller
                 'plan_price' => $plan->price,
                 'max_downloads' => $plan->downloads,
                 'ends_at' => Carbon::now()->addMonths($plan->duration_months),
-            ]
-        );
+            ]);
+        } else {
+            $sucs->update([
+                'type' => 'paypal',
+                'stripe_id' => $order->paypal_subscription_id ?? $order->paypal_order_id,
+                'stripe_status' => 'ACTIVE',
+                'plan_name' => $plan->name,
+                'plan_price' => $plan->price,
+                'max_downloads' => $plan->downloads,
+                'ends_at' => Carbon::now()->addMonths($plan->duration_months),
+            ]);
+        }
 
         Log::info('PayPal webhook plan activation completed', [
             'order_id' => $order->id,
