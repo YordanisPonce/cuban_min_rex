@@ -32,17 +32,17 @@ class HomeController extends Controller
         $pageTitle = "Inicio";
 
         $newItems = File::where('isExclusive', false)
-            ->whereHas('categories',  function($q) {
+            ->whereHas('categories',  function ($q) {
                 $q->whereNot('name', 'Mix');
             })
             ->whereBetween('created_at', [Carbon::now()->startOfWeek(), Carbon::now()->endOfWeek()])
             ->where('status', 'active')
             ->whereJsonContains('sections', SectionEnum::MAIN->value)
             ->orderBy('created_at', 'desc')->take(6)->get();
-            
+
         if ($newItems->count() == 0) {
             $newItems = File::audios()
-                ->whereHas('categories',  function($q) {
+                ->whereHas('categories',  function ($q) {
                     $q->whereNot('name', 'Mix');
                 })
                 ->where('status', 'active')
@@ -56,7 +56,7 @@ class HomeController extends Controller
             $vids = ['mp4', 'avi', 'mov', 'wmv', 'mkv'];
             $auds =  ['mp3', 'wav', 'ogg', 'm4a', 'flac'];
             $ext = pathinfo($file->original_file, PATHINFO_EXTENSION);
-            $flag = array_search($ext,$zips) !== false ? 'pack' : (array_search($ext,$vids) !== false ? 'video' : (array_search($ext,$auds) !== false ? 'audio' : 'other'));
+            $flag = array_search($ext, $zips) !== false ? 'pack' : (array_search($ext, $vids) !== false ? 'video' : (array_search($ext, $auds) !== false ? 'audio' : 'other'));
             return [
                 'id' => (string) $file->id,
                 'date' => $file->created_at,
@@ -78,20 +78,20 @@ class HomeController extends Controller
         });
 
         $topItems = File::audios()
-                ->whereHas('categories',  function($q) {
-                    $q->whereNot('name', 'Mix');
-                })
-                ->where('status', 'active')
-                ->where('isExclusive', false)
-                ->whereJsonContains('sections', SectionEnum::MAIN->value)
-                ->orderBy('download_count', 'desc')->take(5)->get();
+            ->whereHas('categories',  function ($q) {
+                $q->whereNot('name', 'Mix');
+            })
+            ->where('status', 'active')
+            ->where('isExclusive', false)
+            ->whereJsonContains('sections', SectionEnum::MAIN->value)
+            ->orderBy('download_count', 'desc')->take(5)->get();
 
         $topItems->transform(function ($file) {
             $zips = ['zip', 'rar', '7z'];
             $vids = ['mp4', 'avi', 'mov', 'wmv', 'mkv'];
             $auds =  ['mp3', 'wav', 'ogg', 'm4a', 'flac'];
             $ext = pathinfo($file->original_file, PATHINFO_EXTENSION);
-            $flag = array_search($ext,$zips) !== false ? 'pack' : (array_search($ext,$vids) !== false ? 'video' : (array_search($ext,$auds) !== false ? 'audio' : 'other'));
+            $flag = array_search($ext, $zips) !== false ? 'pack' : (array_search($ext, $vids) !== false ? 'video' : (array_search($ext, $auds) !== false ? 'audio' : 'other'));
             return [
                 'id' => (string) $file->id,
                 'date' => $file->created_at,
@@ -115,7 +115,7 @@ class HomeController extends Controller
 
         $tops = User::join('files', 'users.id', '=', 'files.user_id')
             ->join('category_files', 'category_files.file_id', 'files.id')
-            ->selectRaw('users.name, SUM(files.download_count) as downloads, users.photo' )
+            ->selectRaw('users.name, SUM(files.download_count) as downloads, users.photo')
             ->groupBy(['users.name', 'users.photo'])
             ->orderBy('downloads', 'desc')->take(4)
             ->get();
@@ -128,9 +128,9 @@ class HomeController extends Controller
                 'route' => route('dj', str_replace(' ', '_', $dj->name)),
             ];
         });
-        
+
         $playlists = PlayList::orderBy('created_at', 'desc')->take(6)->get();
-        
+
         $playlists->transform(function ($playlist) {
             $img = $playlist->cover ? $playlist->getCoverUrl() : $playlist->user->photo ?? config('app.logo_alter');
             return [
@@ -155,7 +155,7 @@ class HomeController extends Controller
             $vids = ['mp4', 'avi', 'mov', 'wmv', 'mkv'];
             $auds =  ['mp3', 'wav', 'ogg', 'm4a', 'flac'];
             $ext = pathinfo($file->original_file, PATHINFO_EXTENSION);
-            $flag = array_search($ext,$zips) !== false ? 'pack' : (array_search($ext,$vids) !== false ? 'video' : (array_search($ext,$auds) !== false ? 'audio' : 'other'));
+            $flag = array_search($ext, $zips) !== false ? 'pack' : (array_search($ext, $vids) !== false ? 'video' : (array_search($ext, $auds) !== false ? 'audio' : 'other'));
             return [
                 'id' => (string) $file->id,
                 'date' => $file->created_at,
@@ -177,19 +177,19 @@ class HomeController extends Controller
         });
 
         $mixes = File::where('isExclusive', false)
-            ->whereHas('categories',  function($q) {
+            ->whereHas('categories',  function ($q) {
                 $q->where('name', 'Mix');
             })
             ->where('status', 'active')
             ->whereJsonContains('sections', SectionEnum::MAIN->value)
             ->orderBy('created_at', 'desc')->take(6)->get();
-        
+
         $mixes->transform(function ($file) {
             $zips = ['zip', 'rar', '7z'];
             $vids = ['mp4', 'avi', 'mov', 'wmv', 'mkv'];
             $auds =  ['mp3', 'wav', 'ogg', 'm4a', 'flac'];
             $ext = pathinfo($file->original_file, PATHINFO_EXTENSION);
-            $flag = array_search($ext,$zips) !== false ? 'pack' : (array_search($ext,$vids) !== false ? 'video' : (array_search($ext,$auds) !== false ? 'audio' : 'other'));
+            $flag = array_search($ext, $zips) !== false ? 'pack' : (array_search($ext, $vids) !== false ? 'video' : (array_search($ext, $auds) !== false ? 'audio' : 'other'));
             return [
                 'id' => (string) $file->id,
                 'date' => $file->created_at,
@@ -224,27 +224,25 @@ class HomeController extends Controller
                 'tracks' => $gener->tracks,
                 'route' => route('genres.show', $gener->name),
             ];
-        }); 
+        });
 
         $bns = Banner::where('active', true)->get();
         $banners = [];
 
-        if($bns->count() > 0) 
-        {
+        if ($bns->count() > 0) {
             foreach ($bns as $bn) {
-                $banner = [ 'image' => Storage::disk('s3')->url($bn->path ?? ''), 'isVideo' => $bn->isVideo ];
-                array_push($banners,$banner);
+                $banner = ['image' => Storage::disk('s3')->url($bn->path ?? ''), 'isVideo' => $bn->isVideo];
+                array_push($banners, $banner);
             }
-
         } else {
-            $banners = [[ 'image' => asset('assets/img/hero-base.jpeg')]];
+            $banners = [['image' => asset('assets/img/hero-base.jpeg')]];
         }
 
         $plans = Plan::orderBy('price')->get();
 
         $index = 0;
 
-        return view('home-new', compact('pageTitle', 'geners', 'index', 'newItems', 'topItems','playlists', 'tops', 'plans', 'banners', 'mixes', 'exclusives'));
+        return view('home-new', compact('pageTitle', 'geners', 'index', 'newItems', 'topItems', 'playlists', 'tops', 'plans', 'banners', 'mixes', 'exclusives'));
     }
 
     public function faq()
@@ -316,7 +314,7 @@ class HomeController extends Controller
             ->whereNot('original_file', 'LIKE', '%.zip')
             ->orderBy('created_at', 'desc')
             ->take(10)->get();
-        
+
         $lives->transform(function ($file) {
             return [
                 'id' => (string) $file->id,
@@ -340,14 +338,14 @@ class HomeController extends Controller
                 'cup_pay' => route('payment.cup.form', $file->id),
             ];
         });
-            
-        $banners = [[ 'image' => asset('assets/img/emisora-portada.png') ]];
+
+        $banners = [['image' => asset('assets/img/emisora-portada.png')]];
 
         $index = 6;
 
         return view('radio', compact('index', 'lives', 'mixes', 'banners'));
     }
-    
+
     public function radio_remixes(Request $request)
     {
         $title = request()->get('title');
@@ -358,21 +356,21 @@ class HomeController extends Controller
             ->where('status', 'active')
             ->where('isExclusive', false);
 
-        if($title) {
+        if ($title) {
             $tracks = $tracks->where('name',  'like', '%' . $title . '%');
         }
 
-        if($dj){
-            $tracks = $tracks->whereHas('user',  function($q) use ($dj) {
-                $q->where('name',  'like', '%' . str_replace('_',' ', $dj) . '%');
+        if ($dj) {
+            $tracks = $tracks->whereHas('user',  function ($q) use ($dj) {
+                $q->where('name',  'like', '%' . str_replace('_', ' ', $dj) . '%');
             });
         }
 
-        if($genre){
+        if ($genre) {
             $tracks = $tracks->whereJsonContains('sections', $genre);
         } else {
             $tracks = $tracks->whereJsonContains('sections', SectionEnum::CUBANDJS->value)
-            ->orWhereJsonContains('sections', SectionEnum::CUBANDJS_LIVE_SESSIONS->value);
+                ->orWhereJsonContains('sections', SectionEnum::CUBANDJS_LIVE_SESSIONS->value);
         }
 
         $tracks = $tracks->orderBy('created_at', 'desc')->paginate(10)->withQueryString();
@@ -401,10 +399,10 @@ class HomeController extends Controller
             ];
         });
 
-        $djs = User::whereHas('files', function($q){
+        $djs = User::whereHas('files', function ($q) {
             $q->audios()->where('status', 'active')
-            ->whereJsonContains('sections', SectionEnum::CUBANDJS->value)
-            ->orWhereJsonContains('sections', SectionEnum::CUBANDJS_LIVE_SESSIONS->value);
+                ->whereJsonContains('sections', SectionEnum::CUBANDJS->value)
+                ->orWhereJsonContains('sections', SectionEnum::CUBANDJS_LIVE_SESSIONS->value);
         })->get();
 
         $genres = [
@@ -418,7 +416,7 @@ class HomeController extends Controller
             ]
         ];
 
-        $banners = [[ 'image' => asset('assets/img/emisora-portada.png') ]];
+        $banners = [['image' => asset('assets/img/emisora-portada.png')]];
 
         $index = 6;
 
@@ -451,7 +449,7 @@ class HomeController extends Controller
             ->orderBy('created_at', 'desc')
             ->first();
 
-        if(!$recentRequest || !$recentRequest->exists()) {
+        if (!$recentRequest || !$recentRequest->exists()) {
             return null;
         }
 
@@ -465,7 +463,7 @@ class HomeController extends Controller
     public function plan()
     {
         if ($this->hasRecentPurchaseRequest()) {
-            $data =$this->getRecentPurchaseRequest();
+            $data = $this->getRecentPurchaseRequest();
             $data['requestDescription'] = 'Hace poco has solicitado la compra de un plan y aún no se ha procesado. Por favor, espera a que se complete la transacción antes de realizar otra compra.';
             return view('pending-request', $data);
         }
@@ -477,15 +475,13 @@ class HomeController extends Controller
         $bns = Banner::where('active', true)->get();
         $banners = [];
 
-        if($bns->count() > 0) 
-        {
+        if ($bns->count() > 0) {
             foreach ($bns as $bn) {
-                $banner = [ 'image' => Storage::disk('s3')->url($bn->path ?? ''), 'isVideo' => $bn->isVideo ];
-                array_push($banners,$banner);
+                $banner = ['image' => Storage::disk('s3')->url($bn->path ?? ''), 'isVideo' => $bn->isVideo];
+                array_push($banners, $banner);
             }
-
         } else {
-            $banners = [[ 'image' => asset('assets/img/hero-base.jpeg')]];
+            $banners = [['image' => asset('assets/img/hero-base.jpeg')]];
         }
 
         $activePlan = auth()->check() && auth()->user()->hasActivePlan() ? auth()->user()->getActivePlan() : null;
@@ -499,14 +495,14 @@ class HomeController extends Controller
     {
         $name = request()->get('search');
 
-        $djs = User::whereHas('files', function($q){
+        $djs = User::whereHas('files', function ($q) {
             $q->section(SectionEnum::MAIN->value);
         });
 
         if ($name) {
             $djs = $djs->where('name', 'like', '%' . $name . '%');
         }
-        
+
         $djs = $djs->orderBy('name')->paginate(10)->withQueryString();
 
         $djs->transform(function ($dj) {
@@ -518,19 +514,17 @@ class HomeController extends Controller
                 'route' => route('dj', str_replace(' ', '_', $dj->name)),
             ];
         });
-        
+
         $bns = Banner::where('active', true)->get();
         $banners = [];
 
-        if($bns->count() > 0) 
-        {
+        if ($bns->count() > 0) {
             foreach ($bns as $bn) {
-                $banner = [ 'image' => Storage::disk('s3')->url($bn->path ?? ''), 'isVideo' => $bn->isVideo ];
-                array_push($banners,$banner);
+                $banner = ['image' => Storage::disk('s3')->url($bn->path ?? ''), 'isVideo' => $bn->isVideo];
+                array_push($banners, $banner);
             }
-
         } else {
-            $banners = [[ 'image' => asset('assets/img/hero-base.jpeg')]];
+            $banners = [['image' => asset('assets/img/hero-base.jpeg')]];
         }
 
         $index = 1;
@@ -550,10 +544,10 @@ class HomeController extends Controller
         if (auth()->check() && auth()->user()->hasActivePlan()) {
             $follow = Follow::where('follower_id', auth()->user()->id)->where('follow_id', $dj->id)->first();
             $ntf = UserNotification::where('user_id', auth()->user()->id)->where('dj_id', $dj->id)->first();
-            if($follow){
+            if ($follow) {
                 $isFollow = true;
             }
-            if($ntf){
+            if ($ntf) {
                 $isNtf = true;
             }
         }
@@ -585,6 +579,16 @@ class HomeController extends Controller
 
     public function remixes(Request $request)
     {
+        /*
+        * PARAMETROS DE FILTRADO
+        */
+        $filtredTitle = request()->get('title') ?? '';
+        $filtredArtist = request()->get('artist') != 'all' ? request()->get('artist') : null;
+        $filtredBPM = request()->get('bpm') != 'all' ? request()->get('bpm') : null;
+        $filtredGenre = request()->get('genre') != 'all' ? request()->get('genre') : null;
+        $filtredKey = request()->get('key') != 'all' ? request()->get('key') : null;
+        $filtredOrder = request()->get('order') ?? null;
+
         $tracks = File::audios()
             ->where('status', 'active')
             ->where('isExclusive', false)
@@ -599,11 +603,11 @@ class HomeController extends Controller
 
         if ($extras->count() === 0) {
             $extras = File::audios()
-            ->where('status', 'active')
-            ->where('isExclusive', true)
-            ->whereJsonContains('sections', SectionEnum::MAIN->value)
-            ->orderBy('created_at', 'desc')
-            ->take(6)->get();
+                ->where('status', 'active')
+                ->where('isExclusive', true)
+                ->whereJsonContains('sections', SectionEnum::MAIN->value)
+                ->orderBy('created_at', 'desc')
+                ->take(6)->get();
         }
 
         $extras->transform(function ($file) {
@@ -611,7 +615,7 @@ class HomeController extends Controller
             $vids = ['mp4', 'avi', 'mov', 'wmv', 'mkv'];
             $auds =  ['mp3', 'wav', 'ogg', 'm4a', 'flac'];
             $ext = pathinfo($file->original_file, PATHINFO_EXTENSION);
-            $flag = array_search($ext,$zips) !== false ? 'pack' : (array_search($ext,$vids) !== false ? 'video' : (array_search($ext,$auds) !== false ? 'audio' : 'other'));
+            $flag = array_search($ext, $zips) !== false ? 'pack' : (array_search($ext, $vids) !== false ? 'video' : (array_search($ext, $auds) !== false ? 'audio' : 'other'));
             return [
                 'id' => (string) $file->id,
                 'artist' => $file->user?->name ?? 'Desconocido',
@@ -631,14 +635,92 @@ class HomeController extends Controller
             ];
         });
 
-        $tracks = $tracks->orderBy('created_at', 'desc')->get();
+        /*
+        * FILTRAR LOS TRACKS
+        */
 
-        $tracks->transform(function ($file) {
+        if ($filtredTitle) {
+            $tracks = $tracks->where('name', 'like', '%' . $filtredTitle . '%');
+        }
+
+        if ($filtredArtist) {
+            $artistName = str_replace('_', ' ', $filtredArtist);
+            $tracks = $tracks->whereHas('user', function ($q) use ($artistName) {
+                $q->where('name', $artistName);
+            });
+        }
+
+        if ($filtredBPM) {
+            switch ($filtredBPM) {
+                case 'variable':
+                    $tracks = $tracks->whereRaw("
+                            (
+                                LENGTH(
+                                    TRIM(
+                                        REGEXP_REPLACE(bpm, '[^0-9]+', ' ')
+                                    )
+                                ) - LENGTH(
+                                    REPLACE(
+                                        TRIM(
+                                            REGEXP_REPLACE(bpm, '[^0-9]+', ' ')
+                                        ), ' ', ''
+                                    )
+                                )
+                            ) + 1 > 1
+                        ");
+                    break;
+
+                case '-100':
+                    $tracks = $tracks->whereRaw("bpm REGEXP '^[^0-9]*[0-9]+[^0-9]*$'")
+                        ->whereRaw("CAST(REGEXP_SUBSTR(bpm, '[0-9]+') AS UNSIGNED) < 100");
+                    break;
+
+                case '100-130':
+                    $tracks = $tracks->whereRaw("bpm REGEXP '^[^0-9]*[0-9]+[^0-9]*$'")
+                        ->whereRaw("CAST(REGEXP_SUBSTR(bpm, '[0-9]+') AS UNSIGNED) BETWEEN 99 AND 130");
+                    break;
+
+                case '130-150':
+                    $tracks = $tracks->whereRaw("bpm REGEXP '^[^0-9]*[0-9]+[^0-9]*$'")
+                        ->whereRaw("CAST(REGEXP_SUBSTR(bpm, '[0-9]+') AS UNSIGNED) BETWEEN 129 AND 151");
+                    break;
+
+                case '+150':
+                    $tracks = $tracks->whereRaw("bpm REGEXP '^[^0-9]*[0-9]+[^0-9]*$'")
+                        ->whereRaw("CAST(REGEXP_SUBSTR(bpm, '[0-9]+') AS UNSIGNED) > 150");
+                    break;
+
+                default:
+                    # code...
+                    break;
+            }
+        }
+
+        if ($filtredKey) {
+            $tracks = $tracks->where('musical_note', $filtredKey);
+        }
+
+        if ($filtredGenre) {
+            $genreName = str_replace('_', ' ', $filtredGenre);
+            $tracks = $tracks->whereHas('categories', function ($q) use ($genreName) {
+                $q->where('name', $genreName);
+            });
+        }
+
+        if ($filtredOrder && $filtredOrder === 'most_donwload') {
+            $tracks = $tracks->orderBy('download_count', 'desc');
+        } else {
+            $tracks = $tracks->orderBy('created_at', 'desc');
+        }
+
+        $tracks = $tracks->paginate(10)->withQueryString();      
+
+        $tracks->getCollection()->transform(function ($file) {
             $zips = ['zip', 'rar', '7z'];
             $vids = ['mp4', 'avi', 'mov', 'wmv', 'mkv'];
             $auds =  ['mp3', 'wav', 'ogg', 'm4a', 'flac'];
             $ext = pathinfo($file->original_file, PATHINFO_EXTENSION);
-            $flag = array_search($ext,$zips) !== false ? 'pack' : (array_search($ext,$vids) !== false ? 'video' : (array_search($ext,$auds) !== false ? 'audio' : 'other'));
+            $flag = array_search($ext, $zips) !== false ? 'pack' : (array_search($ext, $vids) !== false ? 'video' : (array_search($ext, $auds) !== false ? 'audio' : 'other'));
             return [
                 'id' => (string) $file->id,
                 'artist' => $file->user?->name ?? 'Desconocido',
@@ -655,31 +737,30 @@ class HomeController extends Controller
                 'canBeDownload' => $file->canBeDownload(),
                 'downloadLink' => $file->canBeDownload() ? route('file.download', $file->id) : null,
                 'addToCart' => route('file.add.cart', $file->id),
+                'created_at' => $file->created_at,
             ];
         });
 
-        $artists = User::whereHas('files', function($q){
+        $artists = User::whereHas('files', function ($q) {
             $q->audios()->where('status', 'active')
-            ->whereJsonContains('sections', SectionEnum::MAIN->value);
+                ->whereJsonContains('sections', SectionEnum::MAIN->value);
         })->get();
 
-        $genres = Category::whereHas('files', function($q){
+        $genres = Category::whereHas('files', function ($q) {
             $q->audios()->where('status', 'active')
-            ->whereJsonContains('sections', SectionEnum::MAIN->value);
+                ->whereJsonContains('sections', SectionEnum::MAIN->value);
         })->orderBy('name')->get();
-        
+
         $bns = Banner::where('active', true)->get();
         $banners = [];
 
-        if($bns->count() > 0) 
-        {
+        if ($bns->count() > 0) {
             foreach ($bns as $bn) {
-                $banner = [ 'image' => Storage::disk('s3')->url($bn->path ?? ''), 'isVideo' => $bn->isVideo ];
-                array_push($banners,$banner);
+                $banner = ['image' => Storage::disk('s3')->url($bn->path ?? ''), 'isVideo' => $bn->isVideo];
+                array_push($banners, $banner);
             }
-
         } else {
-            $banners = [[ 'image' => asset('assets/img/hero-base.jpeg')]];
+            $banners = [['image' => asset('assets/img/hero-base.jpeg')]];
         }
 
         $index = 2;
@@ -693,15 +774,16 @@ class HomeController extends Controller
             'heroLinkAddress' => null,
         ];
 
-        return view('music-catalog', compact('index', 'tracks', 'artists', 'genres', 'extras', 'banners', 'metadata'));
+        return view('music-catalog-alt', compact('index', 'tracks', 'artists', 'genres', 'extras', 'banners', 'metadata'));
     }
 
-    public function mixes(Request $request){
+    public function mixes(Request $request)
+    {
         $tracks = File::audios()
             ->where('status', 'active')
             ->where('isExclusive', false)
             ->whereJsonContains('sections', SectionEnum::MAIN->value)
-            ->whereHas('categories',  function($q) {
+            ->whereHas('categories',  function ($q) {
                 $q->where('name',  'mix');
             });
 
@@ -714,11 +796,11 @@ class HomeController extends Controller
 
         if ($extras->count() === 0) {
             $extras = File::audios()
-            ->where('status', 'active')
-            ->where('isExclusive', true)
-            ->whereJsonContains('sections', SectionEnum::MAIN->value)
-            ->orderBy('created_at', 'desc')
-            ->take(6)->get();
+                ->where('status', 'active')
+                ->where('isExclusive', true)
+                ->whereJsonContains('sections', SectionEnum::MAIN->value)
+                ->orderBy('created_at', 'desc')
+                ->take(6)->get();
         }
 
         $extras->transform(function ($file) {
@@ -726,7 +808,7 @@ class HomeController extends Controller
             $vids = ['mp4', 'avi', 'mov', 'wmv', 'mkv'];
             $auds =  ['mp3', 'wav', 'ogg', 'm4a', 'flac'];
             $ext = pathinfo($file->original_file, PATHINFO_EXTENSION);
-            $flag = array_search($ext,$zips) !== false ? 'pack' : (array_search($ext,$vids) !== false ? 'video' : (array_search($ext,$auds) !== false ? 'audio' : 'other'));
+            $flag = array_search($ext, $zips) !== false ? 'pack' : (array_search($ext, $vids) !== false ? 'video' : (array_search($ext, $auds) !== false ? 'audio' : 'other'));
             return [
                 'id' => (string) $file->id,
                 'artist' => $file->user?->name ?? 'Desconocido',
@@ -753,7 +835,7 @@ class HomeController extends Controller
             $vids = ['mp4', 'avi', 'mov', 'wmv', 'mkv'];
             $auds =  ['mp3', 'wav', 'ogg', 'm4a', 'flac'];
             $ext = pathinfo($file->original_file, PATHINFO_EXTENSION);
-            $flag = array_search($ext,$zips) !== false ? 'pack' : (array_search($ext,$vids) !== false ? 'video' : (array_search($ext,$auds) !== false ? 'audio' : 'other'));
+            $flag = array_search($ext, $zips) !== false ? 'pack' : (array_search($ext, $vids) !== false ? 'video' : (array_search($ext, $auds) !== false ? 'audio' : 'other'));
             return [
                 'id' => (string) $file->id,
                 'artist' => $file->user?->name ?? 'Desconocido',
@@ -773,34 +855,32 @@ class HomeController extends Controller
             ];
         });
 
-        $artists = User::whereHas('files', function($q){
+        $artists = User::whereHas('files', function ($q) {
             $q->audios()->where('status', 'active')
-            ->whereJsonContains('sections', SectionEnum::MAIN->value)
-            ->whereHas('categories',  function($q) {
-                $q->where('name',  'mix');
-            });
+                ->whereJsonContains('sections', SectionEnum::MAIN->value)
+                ->whereHas('categories',  function ($q) {
+                    $q->where('name',  'mix');
+                });
         })->get();
 
-        $genres = Category::whereHas('files', function($q){
+        $genres = Category::whereHas('files', function ($q) {
             $q->audios()->where('status', 'active')
-            ->whereJsonContains('sections', SectionEnum::MAIN->value)
-            ->whereHas('categories',  function($q) {
-                $q->where('name',  'mix');
-            });
+                ->whereJsonContains('sections', SectionEnum::MAIN->value)
+                ->whereHas('categories',  function ($q) {
+                    $q->where('name',  'mix');
+                });
         })->orderBy('name')->get();
-        
+
         $bns = Banner::where('active', true)->get();
         $banners = [];
 
-        if($bns->count() > 0) 
-        {
+        if ($bns->count() > 0) {
             foreach ($bns as $bn) {
-                $banner = [ 'image' => Storage::disk('s3')->url($bn->path ?? ''), 'isVideo' => $bn->isVideo ];
-                array_push($banners,$banner);
+                $banner = ['image' => Storage::disk('s3')->url($bn->path ?? ''), 'isVideo' => $bn->isVideo];
+                array_push($banners, $banner);
             }
-
         } else {
-            $banners = [[ 'image' => asset('assets/img/hero-base.jpeg')]];
+            $banners = [['image' => asset('assets/img/hero-base.jpeg')]];
         }
 
         $index = 10;
@@ -833,7 +913,7 @@ class HomeController extends Controller
             $vids = ['mp4', 'avi', 'mov', 'wmv', 'mkv'];
             $auds =  ['mp3', 'wav', 'ogg', 'm4a', 'flac'];
             $ext = pathinfo($file->original_file, PATHINFO_EXTENSION);
-            $flag = array_search($ext,$zips) !== false ? 'pack' : (array_search($ext,$vids) !== false ? 'video' : (array_search($ext,$auds) !== false ? 'audio' : 'other'));
+            $flag = array_search($ext, $zips) !== false ? 'pack' : (array_search($ext, $vids) !== false ? 'video' : (array_search($ext, $auds) !== false ? 'audio' : 'other'));
             return [
                 'id' => (string) $file->id,
                 'artist' => $file->user?->name ?? 'Desconocido',
@@ -853,30 +933,28 @@ class HomeController extends Controller
             ];
         });
 
-        $artists = User::whereHas('files', function($q){
+        $artists = User::whereHas('files', function ($q) {
             $q->audios()->where('status', 'active')
-            ->where('isExclusive', true)
-            ->whereJsonContains('sections', SectionEnum::MAIN->value);
+                ->where('isExclusive', true)
+                ->whereJsonContains('sections', SectionEnum::MAIN->value);
         })->get();
 
-        $genres = Category::whereHas('files', function($q){
+        $genres = Category::whereHas('files', function ($q) {
             $q->audios()->where('status', 'active')
-            ->where('isExclusive', true)
-            ->whereJsonContains('sections', SectionEnum::MAIN->value);
+                ->where('isExclusive', true)
+                ->whereJsonContains('sections', SectionEnum::MAIN->value);
         })->orderBy('name')->get();
-        
+
         $bns = Banner::where('active', true)->get();
         $banners = [];
 
-        if($bns->count() > 0) 
-        {
+        if ($bns->count() > 0) {
             foreach ($bns as $bn) {
-                $banner = [ 'image' => Storage::disk('s3')->url($bn->path ?? ''), 'isVideo' => $bn->isVideo ];
-                array_push($banners,$banner);
+                $banner = ['image' => Storage::disk('s3')->url($bn->path ?? ''), 'isVideo' => $bn->isVideo];
+                array_push($banners, $banner);
             }
-
         } else {
-            $banners = [[ 'image' => asset('assets/img/hero-base.jpeg')]];
+            $banners = [['image' => asset('assets/img/hero-base.jpeg')]];
         }
 
         $index = 8;
@@ -909,11 +987,11 @@ class HomeController extends Controller
 
         if ($extras->count() === 0) {
             $extras = File::videos()
-            ->where('status', 'active')
-            ->where('isExclusive', true)
-            ->whereJsonContains('sections', SectionEnum::MAIN->value)
-            ->orderBy('created_at', 'desc')
-            ->take(6)->get();
+                ->where('status', 'active')
+                ->where('isExclusive', true)
+                ->whereJsonContains('sections', SectionEnum::MAIN->value)
+                ->orderBy('created_at', 'desc')
+                ->take(6)->get();
         }
 
         $extras->transform(function ($file) {
@@ -921,7 +999,7 @@ class HomeController extends Controller
             $vids = ['mp4', 'avi', 'mov', 'wmv', 'mkv'];
             $auds =  ['mp3', 'wav', 'ogg', 'm4a', 'flac'];
             $ext = pathinfo($file->original_file, PATHINFO_EXTENSION);
-            $flag = array_search($ext,$zips) !== false ? 'pack' : (array_search($ext,$vids) !== false ? 'video' : (array_search($ext,$auds) !== false ? 'audio' : 'other'));
+            $flag = array_search($ext, $zips) !== false ? 'pack' : (array_search($ext, $vids) !== false ? 'video' : (array_search($ext, $auds) !== false ? 'audio' : 'other'));
             return [
                 'id' => (string) $file->id,
                 'artist' => $file->user?->name ?? 'Desconocido',
@@ -948,7 +1026,7 @@ class HomeController extends Controller
             $vids = ['mp4', 'avi', 'mov', 'wmv', 'mkv'];
             $auds =  ['mp3', 'wav', 'ogg', 'm4a', 'flac'];
             $ext = pathinfo($file->original_file, PATHINFO_EXTENSION);
-            $flag = array_search($ext,$zips) !== false ? 'pack' : (array_search($ext,$vids) !== false ? 'video' : (array_search($ext,$auds) !== false ? 'audio' : 'other'));
+            $flag = array_search($ext, $zips) !== false ? 'pack' : (array_search($ext, $vids) !== false ? 'video' : (array_search($ext, $auds) !== false ? 'audio' : 'other'));
             return [
                 'id' => (string) $file->id,
                 'artist' => $file->user?->name ?? 'Desconocido',
@@ -968,28 +1046,26 @@ class HomeController extends Controller
             ];
         });
 
-        $artists = User::whereHas('files', function($q){
+        $artists = User::whereHas('files', function ($q) {
             $q->videos()->where('status', 'active')
-            ->whereJsonContains('sections', SectionEnum::MAIN->value);
+                ->whereJsonContains('sections', SectionEnum::MAIN->value);
         })->get();
 
-        $genres = Category::whereHas('files', function($q){
+        $genres = Category::whereHas('files', function ($q) {
             $q->videos()->where('status', 'active')
-            ->whereJsonContains('sections', SectionEnum::MAIN->value);
+                ->whereJsonContains('sections', SectionEnum::MAIN->value);
         })->orderBy('name')->get();
-        
+
         $bns = Banner::where('active', true)->get();
         $banners = [];
 
-        if($bns->count() > 0) 
-        {
+        if ($bns->count() > 0) {
             foreach ($bns as $bn) {
-                $banner = [ 'image' => Storage::disk('s3')->url($bn->path ?? ''), 'isVideo' => $bn->isVideo ];
-                array_push($banners,$banner);
+                $banner = ['image' => Storage::disk('s3')->url($bn->path ?? ''), 'isVideo' => $bn->isVideo];
+                array_push($banners, $banner);
             }
-
         } else {
-            $banners = [[ 'image' => asset('assets/img/hero-base.jpeg')]];
+            $banners = [['image' => asset('assets/img/hero-base.jpeg')]];
         }
 
         $index = 3;
@@ -1015,7 +1091,7 @@ class HomeController extends Controller
         }
 
         $index = 999;
-        
+
         $cart = Cart::get_current_cart();
 
         $aviablePaymentMethods = AviablePaymentMethod::firstOrCreate([]);
@@ -1079,7 +1155,8 @@ class HomeController extends Controller
         return view('legal', compact('index', 'title', 'text'));
     }
 
-    public function ntfs(){
+    public function ntfs()
+    {
 
         $index = 999;
 
@@ -1092,11 +1169,12 @@ class HomeController extends Controller
             $prefers->save();
         }
 
-        return view('notification-center', compact('index','notifications','prefers'));
+        return view('notification-center', compact('index', 'notifications', 'prefers'));
     }
-    
 
-    public function ntfs_setting_update(Request $request){
+
+    public function ntfs_setting_update(Request $request)
+    {
 
         $index = 999;
 
