@@ -51,7 +51,7 @@ class UsersTable
                     ->default(function(User $record){
                         if ($record->hasActivePlan()) {
                             if ($record->plan_start_at) {
-                                return $record->get_current_plan_consume_downloads() -  ($record->getActiveSuscription()?->consume_extra_downloads ?? 0). ' / ' . ($record->getActiveSuscription()?->max_downloads ?? 0);
+                                return ($record->get_current_plan_consume_downloads() >= $record->getActiveSuscription()?->max_downloads ? ($record->get_current_plan_consume_downloads() -  ($record->getActiveSuscription()?->consume_extra_downloads ?? 0)) : '0'). ' / ' . ($record->getActiveSuscription()?->max_downloads ?? 0);
                             }
                             return 'Ilimitadas';
                         }
