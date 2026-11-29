@@ -493,24 +493,19 @@ class HomeController extends Controller
 
     public function djs()
     {
-        $name = request()->get('search');
-
         $djs = User::whereHas('files', function ($q) {
             $q->section(SectionEnum::MAIN->value);
-        });
-
-        if ($name) {
-            $djs = $djs->where('name', 'like', '%' . $name . '%');
-        }
-
-        $djs = $djs->orderBy('name')->paginate(10)->withQueryString();
+        })->get();
 
         $djs->transform(function ($dj) {
             return [
+                'id' => (int) $dj->id,
                 'name' => $dj->name,
-                'genres' => $dj->files()->with('categories')->get()->pluck('categories')->flatten()->pluck('name')->unique()->implode(' · '),
                 'img' => $dj->photo ?? config('app.logo_alter'),
                 'downloads' => $dj->files()->sum('download_count'),
+                'uploads' => $dj->files()->count(),
+                'followers' => $dj->followers->count(),
+                'rating' => $dj->reviews->count() > 0 ? $dj->reviews->sum('rating') / $dj->reviews->count() : 0,
                 'route' => route('dj', str_replace(' ', '_', $dj->name)),
             ];
         });
@@ -529,7 +524,7 @@ class HomeController extends Controller
 
         $index = 1;
 
-        return view('djs', compact('index', 'djs', 'banners'));
+        return view('djs-alt', compact('index', 'djs', 'banners'));
     }
 
     public function dj($name)

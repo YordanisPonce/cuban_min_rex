@@ -718,7 +718,10 @@
         .pl-info h4 {
             font-size: .9rem;
             font-weight: 700;
-            white-space: nowrap;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            line-clamp: 2;
+            -webkit-box-orient: vertical;
             overflow: hidden;
             text-overflow: ellipsis;
         }
@@ -843,7 +846,9 @@
         }
 
         @media(max-width:768px) {
-
+            .hidden-xs{
+                display: none;
+            }
             .hero h1 {
                 font-size: 2.2rem;
             }
@@ -1006,7 +1011,7 @@
       <div class="pl-cover"><img src="${p.img}" alt="${p.name}" loading="lazy"><div class="pl-play"><i class="fas fa-arrow-right"></i></div></div>
       <div class="pl-info"><h4>${p.name}</h4><p>${p.artist}</p></div>
       <span class="pl-folder-tag">${p.folder}</span>
-      <span class="pl-count"><i class="fas fa-music"></i> ${p.items} elementos</span>
+      <span class="pl-count"><i class="fas fa-music"></i> ${p.items} <b class="hidden-xs">${p.items > 1 ? 'Tracks' : 'Track'}</b></span>
       <a class="pl-open" href="${p.url}"><i class="fas fa-arrow-right"></i></a>
     </div>`).join('');
             listEl.querySelectorAll('.pl-item').forEach(el => {

@@ -69,10 +69,7 @@ class PaymentController extends Controller
                 $billing = new Billing();
                 $billing->user_id = $request->user()->id;
             }
-            $billing->phone = $request->phone;
-            $billing->address = $request->address;
-            $billing->postal = $request->postal;
-            $billing->country = $request->country;
+            $billing->phone = $request->phone ?? $billing->phone ?? '';
             $billing->save();
 
             if (!$plan->stripe_price_id) {

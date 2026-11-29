@@ -179,10 +179,6 @@ class PaypalController extends Controller
         $request->validate([
             'email' => 'required|email',
             'plan_id' => 'required|integer|exists:plans,id',
-            'phone' => 'required|string',
-            'address' => 'required|string',
-            'postal' => 'required|string',
-            'country' => 'required|string',
         ]);
 
         $plan = Plan::findOrFail($request->plan_id);
@@ -194,10 +190,7 @@ class PaypalController extends Controller
             $billing->user_id = $user->id;
         }
 
-        $billing->phone = $request->phone;
-        $billing->address = $request->address;
-        $billing->postal = $request->postal;
-        $billing->country = $request->country;
+        $billing->phone = $request->phone ?? $billing->phone ?? '';
         $billing->save();
 
         $order = Order::create([
