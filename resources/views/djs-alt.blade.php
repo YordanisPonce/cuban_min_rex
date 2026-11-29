@@ -584,7 +584,7 @@
     <script>
         // Datos de ejemplo; sustituir por el catálogo real al integrar esta vista.
         const djData = @json($djs);
-        const pageSize = 12;
+        const pageSize = 10;
         let page = 1;
         const search = document.getElementById('djSearch'),
             sort = document.getElementById('djSort'),
