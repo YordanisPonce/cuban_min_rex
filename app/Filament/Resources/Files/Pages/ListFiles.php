@@ -9,6 +9,7 @@ use App\Http\Controllers\NotificationController;
 use App\Models\Category;
 use App\Models\Collection;
 use App\Models\File;
+use App\Models\PlayListItem;
 use App\Types\CustomTemporaryUploadedFile;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
@@ -45,7 +46,7 @@ class ListFiles extends ListRecords
                     FileUpload::make('file')->maxSize(800000)
                         ->label('Subir vista previa del archivo')
                         ->acceptedFileTypes(['audio/*', 'video/*'])
-                        //->required()
+                        ->required()
                         ->disk('s3')
                         ->directory('files')
                         ->helperText('El nombre del archivo no debe exceder los 255 caracteres')
@@ -53,7 +54,7 @@ class ListFiles extends ListRecords
                     FileUpload::make('original_file')->maxSize(800000)
                         ->label('Subir archivo completo')
                         ->acceptedFileTypes(['audio/*', 'video/*', 'application/zip', 'application/x-zip-compressed', 'application/x-zip', 'multipart/x-zip'])
-                        //->required()
+                        ->required()
                         ->disk('public')
                         ->directory('files')
                         ->helperText('El nombre del archivo no debe exceder los 255 caracteres')
@@ -114,6 +115,12 @@ class ListFiles extends ListRecords
                         ->label('Carpeta')
                         ->options(fn () => \App\Models\Folder::where('type',  FolderTypeEnum::PACKS->value)->pluck('name', 'id'))
                         ->helperText('SAMPLES & FX')
+                        ->searchable()
+                        ->preload(),
+                    Select::make('play_list_id')
+                        ->label('Agregar a una Playlist')
+                        ->options(fn () => \App\Models\PlayList::where('user_id', auth()->user()->id)->pluck('name', 'id'))
+                        ->helperText('Agregar archivo a una playlist propia ya existente. Dejar en blanco si no se desea agregar a ninguna playlist. No usar en Samples & FX.')
                         ->searchable()
                         ->preload(),
                     Select::make('user_id')
@@ -267,6 +274,33 @@ class ListFiles extends ListRecords
 
                             // ✅ 5) Borrar el archivo local (public) ya que está en S3
                             Storage::disk('public')->delete($data['original_file']);
+                        }
+
+                        if($data['play_list_id']) {
+                            $playlist = \App\Models\PlayList::find($data['play_list_id']);
+                            if ($playlist) {
+                                $sound = PlayListItem::create([
+                                    'play_list_id' => $playlist->id,
+                                    'file_path' => $file->original_file,
+                                    'cover' => $file->poster,
+                                    'title' => $file->name,
+                                    'price' => $file->price,
+                                ]);
+                                Notification::make()
+                                    ->body('Archivo agregado y vinculado a la playlist exitosamente.')
+                                    ->success()
+                                    ->send();
+                            } else {
+                                Notification::make()
+                                    ->body('No se pudo agregar el archivo a la playlist.')
+                                    ->danger()
+                                    ->send();
+                            }
+                        } else {
+                            Notification::make()
+                                ->body('Archivo subido exitosamente.')
+                                ->success()
+                                ->send();
                         }
 
                         $followers = $file->user->followers;
