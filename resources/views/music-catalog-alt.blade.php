@@ -1298,7 +1298,7 @@
                             </div>
                         @else
                             @foreach ($tracks as $t)
-                                <article class="track" id="${t.id}">
+                                <article class="track" id="{{ $t['id'] }}">
                                     <div class="t-cover"><img src="{{ $t['cover'] }}" alt="Cover de {{ $t['title'] }}"
                                             loading="lazy">
                                     </div>
@@ -1318,7 +1318,7 @@
                                         </div>
                                     </div>
                                     <div class="t-wave">
-                                        <div><button class="t-play" aria-label="Reproducir" data-id="${t.id}"
+                                        <div><button class="t-play" aria-label="Reproducir" data-id="{{ $t['id'] }}"
                                                 data-track="{{ $t['title'] }}" data-artist="{{ $t['artist'] }}"
                                                 data-cover="{{ $t['cover'] }}" data-url="{{ $t['url'] }}"
                                                 data-flag="{{ $t['flag'] }}" onclick="playTrack(this)"><i
