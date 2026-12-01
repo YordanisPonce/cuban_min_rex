@@ -179,6 +179,12 @@
             gap: 1.2rem
         }
 
+        @media(min-width: 2000px){
+            .dj-grid{
+                grid-template-columns: repeat(auto-fit, minmax(0, 250px));
+            }
+        }
+
         @media(max-width: 1240px) {
             .dj-grid {
                 grid-template-columns: repeat(4, 1fr)
@@ -584,7 +590,7 @@
     <script>
         // Datos de ejemplo; sustituir por el catálogo real al integrar esta vista.
         const djData = @json($djs);
-        const pageSize = 10;
+        const pageSize = 15;
         let page = 1;
         const search = document.getElementById('djSearch'),
             sort = document.getElementById('djSort'),
