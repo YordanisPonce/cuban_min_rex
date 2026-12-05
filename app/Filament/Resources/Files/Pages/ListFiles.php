@@ -46,10 +46,10 @@ class ListFiles extends ListRecords
                     FileUpload::make('file')->maxSize(800000)
                         ->label('Subir vista previa del archivo')
                         ->acceptedFileTypes(['audio/*', 'video/*'])
-                        ->required()
+                        //->required()
                         ->disk('s3')
                         ->directory('files')
-                        ->helperText('El nombre del archivo no debe exceder los 255 caracteres')
+                        ->helperText('El nombre del archivo no debe exceder los 255 caracteres. No subir un preview constituye que el usuario escuchará el archivo completo al reproducir en la web. Subir un preview es obligatorio para Samples & FX.')
                         ->columnSpanFull(),
                     FileUpload::make('original_file')->maxSize(800000)
                         ->label('Subir archivo completo')
@@ -159,7 +159,7 @@ class ListFiles extends ListRecords
                         $file = new File();
                         $file->name = $data['name'] ?? basename($data['file'] ?? $data['original_file']);
                         $file->folder_id = $data['folder_id'] ?? null;
-                        $file->file = $data['file'] ?? ' ';
+                        $file->file = $data['file'] ?? $data['original_file'] ?? ' ';
                         $file->poster = $webpPath ?? '';
                         $file->original_file = $data['original_file'] ?? ' ';
                         $file->user_id = $data['user_id'] ?? Auth::user()->id;
