@@ -69,6 +69,12 @@
             display: none !important
         }
 
+        main{
+            display: flex;
+            flex-direction: column;
+            gap: 2rem
+        }
+
         .topbar {
             position: fixed;
             inset: 0 0 auto;
@@ -621,6 +627,9 @@
 @endpush
 
 @section('content')
+    <div style="display: flex; justify-content: center; width: 100%">
+        <button type="button" class="btn-outline" onclick="window.location = '{{ route('home') }}'"><i class="fa fa-house"></i> Volver al Inicio</button>
+    </div>
     <article class="auth">
         <div id="form-view">
             <div class="heading-icon"><i class="fa-solid fa-arrow-right-to-bracket" aria-hidden="true"></i></div>
