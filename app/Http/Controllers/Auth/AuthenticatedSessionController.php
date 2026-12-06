@@ -17,7 +17,7 @@ class AuthenticatedSessionController extends Controller
      */
     public function create(): View
     {
-        return view('auth.auth-login-cover', [
+        return view('auth.login', [
             'canResetPassword' => Route::has('password.request'),
             'status' => session('status'),
         ]);
@@ -26,28 +26,33 @@ class AuthenticatedSessionController extends Controller
     /**
      * Handle an incoming authentication request.
      */
-    public function store(LoginRequest $request): RedirectResponse
+    public function store(LoginRequest $request)
     {
-        $request->authenticate();
-        $request->session()->regenerate();
+        try {
+            $request->authenticate();
+            $request->session()->regenerate();
 
-        $user = Auth::user();
+            $user = Auth::user();
 
-        if($user->isBlocked()){
-            $msg = 'Usuario bloqueado. Razon: '. $user->block_reason . '. Para más información contante con soporte.';
-            
-            Auth::guard('web')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-            
-            redirect('/login')->with('error', $msg);
+            if($user->isBlocked()){
+                $msg = 'Usuario bloqueado. Razon: '. $user->block_reason . '. Para más información contante con soporte.';
+                
+                Auth::guard('web')->logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+                
+                //redirect('/login')->with('error', $msg);
+                return response()->json(['error' => $msg], 403);
+            }
+
+            /*if ($user->role === 'admin') {
+                return redirect()->intended('/admin');
+            }*/
+
+            return response()->json(['success' => 'Sesión Iniciada'], 200);
+        } catch (\Throwable $th) {
+            return response()->json(['error' => 'Usuario o Contraseña Incorrectos'], 401);
         }
-
-        if ($user->role === 'admin') {
-            return redirect()->intended('/admin');
-        }
-
-        return redirect()->intended(route('home'));
     }
 
     /**

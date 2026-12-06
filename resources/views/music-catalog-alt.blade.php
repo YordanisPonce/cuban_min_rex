@@ -1020,8 +1020,13 @@
                     display: flex;
                 }
 
-                .ex-card .img {
+                .ex-card .img{
                     aspect-ratio: 16/5;
+                    max-width: 100px;
+                }
+
+                .ex-card .b {
+                    flex: 1;
                 }
             }
 
