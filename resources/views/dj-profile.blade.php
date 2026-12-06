@@ -55,6 +55,11 @@
         .remix-title {
             max-width: 550px;
         }
+
+        .remix-genre, .genre-badge {
+            color: white !important;
+            background: var(--primary) !important;
+        }
     </style>
 @endpush
 
@@ -68,7 +73,7 @@
                 <img class="dj-avatar" src="{{ $dj->photo ?? config('app.logo_alter') }}" alt="{{ $dj->name }}">
                 <div class="dj-hero-info">
                     <h1 class="dj-hero-name">{{ $dj->name }}</h1>
-                    <p class="dj-hero-tagline" style="color: var(--fg-muted)">
+                    <p class="dj-hero-tagline" style="color: white">
                         {{ $dj->bio ?? 'Productor musical especializado en remixes de música latina. Con experiencia creando beats que hacen vibrar las pistas de baile.' }}
                     </p>
                     <div class="dj-hero-badges">

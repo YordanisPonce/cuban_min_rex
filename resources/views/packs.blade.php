@@ -22,11 +22,7 @@
 @endpush
 
 @section('content')
-    @include('partials.hero', [
-        'baseDescription' => 'Descarga edits, intros, mashups y más musical para hacer historia en la pista.',
-        'baseLinkText' => 'REMIXES EXCLUSIVOS',
-        'baseLinkAddress' => route('plans'),
-    ])
+    @include('partials.hero')
 
     <!-- Filters -->
     <div class="filters-bar">

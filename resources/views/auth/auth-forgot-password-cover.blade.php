@@ -137,6 +137,9 @@
 
             --download-button: #FF2EC4 !important;
             --play-button: #00C8FF !important;
+            
+            --primary: #3387c3 !important;
+            --primary-dark: #20648c !important;
         }
 
         body {

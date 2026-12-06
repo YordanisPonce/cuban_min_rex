@@ -740,8 +740,8 @@
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: .04em;
-            background: rgba(245, 166, 35, .12);
-            color: var(--primary);
+            color: white;
+            background: var(--primary);
             padding: .28rem .6rem;
             border-radius: 99px;
             white-space: nowrap;

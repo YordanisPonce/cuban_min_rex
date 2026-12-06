@@ -15,11 +15,7 @@
 @endpush
 
 @section('content')
-    @include('partials.hero', [
-        'baseDescription' => 'Más de 10,000 remixes exclusivos para DJs afrolatinos. Todo lo que necesitas para hacer estallar la pista.',
-        'baseLinkText' => '+10k REMIXES EXCLUSIVOS',
-        'baseLinkAddress' => route('remixes'),
-    ])
+    @include('partials.hero')
 
     <!-- FEATURES -->
     <div class="features-row">
