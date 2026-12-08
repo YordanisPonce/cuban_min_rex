@@ -741,7 +741,7 @@
             text-transform: uppercase;
             letter-spacing: .04em;
             color: white;
-            background: var(--primary);
+            background: var(--primary-dark);
             padding: .28rem .6rem;
             border-radius: 99px;
             white-space: nowrap;

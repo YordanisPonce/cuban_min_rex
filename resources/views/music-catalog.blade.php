@@ -403,9 +403,9 @@
         }
 
         .chip {
-            background: rgba(245, 166, 35, .12);
+            background: color-mix(in srgb, var(--primary) 12%, transparent);
             color: var(--primary);
-            border: 1px solid rgba(245, 166, 35, .3);
+            border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
             border-radius: 99px;
             padding: .2rem .6rem;
             font-size: .68rem;
@@ -735,8 +735,8 @@
             position: relative;
             border-radius: 16px;
             overflow: hidden;
-            border: 1px solid rgba(245, 166, 35, .3);
-            background: linear-gradient(135deg, #1f1a12, #14110d);
+            border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+            background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 5%, transparent), color-mix(in srgb, var(--primary) 10%, transparent));
             padding: 2rem;
         }
 
@@ -748,7 +748,7 @@
             width: 320px;
             height: 320px;
             border-radius: 50%;
-            background: radial-gradient(circle, rgba(245, 166, 35, .22), transparent 70%);
+            background: radial-gradient(circle, color-mix(in srgb, var(--primary) 22%, transparent), transparent 70%);
         }
 
         .ex-head {

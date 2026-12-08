@@ -58,7 +58,7 @@
 
         .remix-genre, .genre-badge {
             color: white !important;
-            background: var(--primary) !important;
+            background: var(--primary-dark) !important;
         }
     </style>
 @endpush

@@ -158,8 +158,8 @@
         :root{
             --maxw: 100%;
             --gutter: 10%;
-            --primary: #42A5E8 !important;
-            --primary-dark: #20648c !important;
+            --primary: /*#42A5E8*/ #42E882 !important;
+            --primary-dark: /*#20648c*/ #2d9c57 !important;
         }
         
         body {

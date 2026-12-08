@@ -625,7 +625,7 @@
         <div id="form-view">
             <div class="heading-icon"><i class="fa-solid fa-user-plus" aria-hidden="true"></i></div>
             <p class="brand-label">Crear cuenta</p>
-            <h1>Unéte a {{ config('app.name') }}</h1>
+            <h1>Únete a {{ config('app.name') }}</h1>
             <p class="intro">Tu próximo set empieza aquí.</p>
             <form id="auth-form" action="{{ route('register') }}" method="POST" novalidate>
                 @csrf

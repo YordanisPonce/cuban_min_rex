@@ -158,8 +158,8 @@
         :root{
             --maxw: 100%;
             --gutter: 10%;
-            --primary: #42A5E8 !important;
-            --primary-dark: #20648c !important;
+            --primary: /*#42A5E8*/ #42E882 !important;
+            --primary-dark: /*#20648c*/ #2d9c57 !important;
         }
         
         body {
@@ -334,12 +334,12 @@
             cursor: pointer;
             font-family: inherit;
             transition: all .2s;
-            box-shadow: 0 8px 24px rgba(245, 166, 35, .3);
+            box-shadow: 0 8px 24px color-mix(in srgb, var(--primary) 30%, transparent);
         }
 
         .btn-cta:hover {
             transform: translateY(-2px);
-            box-shadow: 0 12px 30px rgba(245, 166, 35, .45);
+            box-shadow: 0 12px 30px color-mix(in srgb, var(--primary) 45%, transparent);
         }
 
         .hero-arrow {

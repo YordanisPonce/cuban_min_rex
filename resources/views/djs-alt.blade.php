@@ -20,8 +20,8 @@
             --nav-bg: rgba(15, 13, 11, .96);
             --hero-shade: rgba(15, 13, 11, .88);
             --hero-clear: rgba(15, 13, 11, .32);
-            --accent-soft: rgba(245, 166, 35, .1);
-            --accent-border: rgba(245, 166, 35, .4);
+            --accent-soft: color-mix(in srgb, var(--primary) 10%, transparent);
+            --accent-border: color-mix(in srgb, var(--primary) 40%, transparent);
             --shadow: 0 10px 28px rgba(0, 0, 0, .35);
             --shimmer: rgba(245, 166, 35, .08)
         }
