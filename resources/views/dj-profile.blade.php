@@ -221,7 +221,7 @@
                 @else
                     <div style="margin-top:1rem;text-align:center;">
                         <a class="btn btn-primary"
-                            href="{{ route('remixes', ['dj' => str_replace(' ', '_', $dj->name)]) }}">VER MAS</a>
+                            href="{{ route('remixes', ['artist' => str_replace(' ', '_', $dj->name)]) }}">VER MAS</a>
                     </div>
                 @endif
             </div>
