@@ -117,6 +117,58 @@ class EditFile extends EditRecord
                         Notification::make()->body('Error al proceder: ' . $e->getMessage())->danger()->persistent()->send();
                     }
                 }),
+            Action::make('add_to_playlist')->label(function(){
+                    $file = $this->record;
+                    $sound = \App\Models\PlayListItem::where('file_path', $file->original_file)->first();
+                    return $sound ? 'Archivo en Playlist' : 'Agregar a Playlist';
+                })
+                ->icon(function(){
+                    $file = $this->record;
+                    $sound = \App\Models\PlayListItem::where('file_path', $file->original_file)->first();
+                    return $sound ? 'heroicon-o-check-circle' : 'heroicon-o-plus-circle';
+                })
+                ->color(function(){
+                    $file = $this->record;
+                    $sound = \App\Models\PlayListItem::where('file_path', $file->original_file)->first();
+                    return $sound ? 'success' : 'primary';
+                })
+                ->requiresConfirmation()
+                ->schema([
+                    \Filament\Forms\Components\Select::make('play_list_id')
+                        ->label('Agregar a una Playlist')
+                        ->options(fn () => \App\Models\PlayList::where('user_id', auth()->user()->id)->pluck('name', 'id'))
+                        ->searchable()
+                        ->required()
+                        ->preload(),
+                ])
+                ->action(function (array $data) {
+                    try {
+                        $file = $this->record;
+                        $playlist = \App\Models\PlayList::find($data['play_list_id']);
+                        if ($playlist) {
+                            $sound = \App\Models\PlayListItem::create([
+                                'play_list_id' => $playlist->id,
+                                'file_path' => $file->original_file,
+                                'cover' => $file->poster,
+                                'title' => $file->name,
+                                'price' => $file->price,
+                            ]);
+                            Notification::make()
+                                ->body('Archivo vinculado a la playlist exitosamente.')
+                                ->success()
+                                ->send();
+                        } else {
+                            Notification::make()->body('No se encontró la playlist.')->danger()->persistent()->send();
+                        }
+                    } catch (\Exception $e) {
+                        Notification::make()->body('Error al proceder: ' . $e->getMessage())->danger()->persistent()->send();
+                    }
+                })
+                ->disabled(function(){
+                    $file = $this->record;
+                    $sound = \App\Models\PlayListItem::where('file_path', $file->original_file)->first();
+                    return $sound !== null;
+                }),
         ];
     }
 }
