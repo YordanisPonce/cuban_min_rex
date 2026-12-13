@@ -96,7 +96,7 @@ class SaleSumary extends Page implements HasForms, HasTable
     {
         $query = auth()->user()->pendingSales();
 
-        return $query->groupBy('sales.id')->orderByDesc('sales.created_at');
+        return $query->orderBy('sales.created_at', 'desc');
     }
 
     #[Override]
