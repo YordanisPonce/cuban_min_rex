@@ -16,6 +16,8 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Override;
 
 class SaleSumary extends Page implements HasForms, HasTable
 {
@@ -92,11 +94,15 @@ class SaleSumary extends Page implements HasForms, HasTable
 
     protected function getTableQuery()
     {
-        $query = Models\Sale::query();
-
         $query = auth()->user()->pendingSales();
 
-        return $query->orderBy('sales.created_at', 'desc');
+        return $query->groupBy('sales.id')->orderByDesc('sales.created_at');
+    }
+
+    #[Override]
+    public function getTableRecordKey(Model|array $record): string
+    {
+        return (string) $record->id;
     }
 
     public function getFooterWidgets(): array
