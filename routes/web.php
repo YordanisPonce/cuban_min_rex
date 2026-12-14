@@ -70,7 +70,7 @@ Route::middleware(IsUserMiddleware::class)->group(function () {
         Route::get('/plans', 'plan')->name('plans');
         Route::get('/djs', 'djs')->name('djs');
         Route::get('/djs/{dj}', 'dj')->name('dj');
-        Route::get('/remixes', 'remixes')->name('remixes');
+        Route::get('/remixes', 'remixes_optimized')->name('remixes');
         Route::get('/mixes', 'mixes')->name('mixes');
         Route::get('/exclusives', 'exclusives')->name('exclusives');
         Route::get('/videos', 'videos')->name('videos');

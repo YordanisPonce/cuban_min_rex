@@ -25,6 +25,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 
 class HomeController extends Controller
@@ -586,12 +587,188 @@ class HomeController extends Controller
         $filtredKey = request()->get('key') != 'all' ? request()->get('key') : null;
         $filtredOrder = request()->get('order') ?? null;
 
+        /*
+        * VARIABLE PARA UNIFICAR LOS RESULTADOS DE REMIXES Y SOUNDS
+        */
         $data = [];
 
+        /*
+        * BUSCAR LOS REMIXES
+        */
         $tracks = File::audios()
             ->where('status', 'active')
             ->where('isExclusive', false)
             ->whereJsonContains('sections', SectionEnum::MAIN->value)->get();
+
+        /*
+        * BUSCAR LOS SOUNDS
+        */
+
+        $sounds = PlayListItem::all();
+
+        /**
+         * UNIFACR LOS REMIXES Y SOUNDS EN UN MISMO ARRAY
+         */
+
+        foreach ($tracks as $file) {
+            $zips = ['zip', 'rar', '7z'];
+            $vids = ['mp4', 'avi', 'mov', 'wmv', 'mkv'];
+            $auds =  ['mp3', 'wav', 'ogg', 'm4a', 'flac'];
+            $ext = pathinfo($file->original_file, PATHINFO_EXTENSION);
+            $flag = array_search($ext, $zips) !== false ? 'pack' : (array_search($ext, $vids) !== false ? 'video' : (array_search($ext, $auds) !== false ? 'audio' : 'other'));
+            $data[] = [
+                'id' => (string) 'rmx' . $file->id . '' . $file->user?->id,
+                'artist' => $file->user?->name ?? 'Desconocido',
+                'title' => $file->name,
+                'flag' => $flag,
+                'cover' => $file->getPosterUrl() ?? $file->user->photo ?? config('app.logo_alter'),
+                'bpm' => $file->bpm,
+                'key' => $file->musical_note ?? '7A',
+                'genre' => $file->categories->pluck('name')->toArray() ?? ['CubanPool'],
+                'price' => $file->price,
+                'url' => Storage::disk('s3')->url($file->file),
+                'isNew' => Carbon::parse($file->created_at)->isCurrentDay(),
+                'downloads' => $file->download_count,
+                'canBeDownload' => $file->canBeDownload(),
+                'downloadLink' => $file->canBeDownload() ? route('file.download', $file->id) : null,
+                'addToCart' => route('file.add.cart', $file->id),
+                'created_at' => $file->created_at,
+            ];
+        }
+
+        foreach ($sounds as $sound) {
+            $ext = pathinfo($sound->file_path, PATHINFO_EXTENSION);
+            $data[] = [
+                'id' => (string) 'snd' . $sound->id . '' . $sound->playlist?->id,
+                'artist' => $sound->playlist?->user?->name ?? 'Desconocido',
+                'title' => $sound->title,
+                'flag' => 'audio',
+                'cover' => $sound->getCoverUrl() ?? config('app.logo_alter'),
+                'bpm' => '',
+                'key' => '',
+                'genre' => ['Playlist', $sound->playlist?->name],
+                'price' => $sound->price,
+                'url' => $sound->getFileUrl(),
+                'isNew' => Carbon::parse($sound->created_at)->isCurrentDay(),
+                'downloads' => $sound->downloads->count(),
+                'canBeDownload' => $sound->playlist->canBeDownload(),
+                'downloadLink' => $sound->playlist->canBeDownload() ? route('playlist.download_item', [str_replace(' ', '_', $sound->playlist->name), $sound->id]) : null,
+                'addToCart' => route('playlist.add.item.cart', [str_replace(' ', '_', $sound->playlist->name), $sound->id]),
+                'created_at' => $sound->created_at,
+            ];
+        }
+
+
+        /*
+        * FILTRAR LOS TRACKS
+        */
+
+        $filtreds = collect($data);
+
+        if ($filtredTitle) {
+            $filtreds = $filtreds->where('title', 'like', '%' . $filtredTitle . '%');
+        }
+
+        if ($filtredArtist) {
+            $artistName = str_replace('_', ' ', $filtredArtist);
+            $filtreds = $filtreds->where('artist', $artistName);
+        }
+
+        if ($filtredBPM) {
+            switch ($filtredBPM) {
+                case 'variable':
+                    $filtreds = $filtreds->filter(function ($item) {
+                        $bpms = $item['bpm'];
+                        $nums = preg_match_all('/\d+/', $bpms);
+                        return $nums > 1;
+                    });
+                    break;
+
+                case '-100':
+                    $filtreds = $filtreds->filter(function ($item) {
+                        preg_match('/(\d+)$/', $item['bpm'], $matches);
+                        return isset($matches[1]) && intval($matches[1]) < 100;
+                    });
+                    break;
+
+                case '100-130':
+                    $filtreds = $filtreds->filter(function ($item) {
+                        preg_match('/(\d+)$/', $item['bpm'], $matches);
+                        return isset($matches[1]) && intval($matches[1]) > 99 && intval($matches[1]) < 130;
+                    });
+                    break;
+
+                case '130-150':
+                    $filtreds = $filtreds->filter(function ($item) {
+                        preg_match('/(\d+)$/', $item['bpm'], $matches);
+                        return isset($matches[1]) && intval($matches[1]) > 129 && intval($matches[1]) < 151;
+                    });
+                    break;
+
+                case '+150':
+                    $filtreds = $filtreds->filter(function ($item) {
+                        preg_match('/(\d+)$/', $item['bpm'], $matches);
+                        return isset($matches[1]) && intval($matches[1]) > 150;
+                    });
+                    break;
+
+                default:
+                    # code...
+                    break;
+            }
+        }
+
+        if ($filtredKey) {
+            $filtreds = $filtreds->where('musical_note', $filtredKey);
+        }
+
+        if ($filtredGenre) {
+            $genreName = str_replace('_', ' ', $filtredGenre);
+            $filtreds = $filtreds->filter(function ($item) use ($genreName) {
+                return in_array($genreName, $item['genre']);
+            })->values();
+        }
+
+        if ($filtredOrder && $filtredOrder === 'most_donwload') {
+            $filtreds = $filtreds->sortByDesc('downloads');
+        } else {
+            $filtreds = $filtreds->sortByDesc('created_at');
+        }
+
+        /**
+         * PREPARAR PARA LA PAGINACION
+         */
+
+        $perPage = 10;
+        $currentPage = LengthAwarePaginator::resolveCurrentPage();
+
+        $items = $filtreds->slice(($currentPage - 1) * $perPage, $perPage)->values();
+
+        $tracks = new LengthAwarePaginator(
+            $items,
+            $filtreds->count(),
+            $perPage,
+            $currentPage,
+            [
+                'path' => $request->url(),
+                'query' => $request->query(),
+            ]
+        );
+
+
+        /**
+         * DATOS EXTRAS
+         */
+
+        $artists = User::whereHas('files', function ($q) {
+            $q->audios()->where('status', 'active')
+                ->whereJsonContains('sections', SectionEnum::MAIN->value);
+        })->get();
+
+        $genres = Category::whereHas('files', function ($q) {
+            $q->audios()->where('status', 'active')
+                ->whereJsonContains('sections', SectionEnum::MAIN->value);
+        })->orderBy('name')->get();
 
         $extras = File::audios()
             ->where('status', 'active')
@@ -599,8 +776,6 @@ class HomeController extends Controller
             ->whereJsonContains('sections', SectionEnum::MAIN->value)
             ->whereBetween('created_at', [Carbon::now()->startOfWeek(), Carbon::now()->endOfWeek()])
             ->take(6)->get();
-
-        $sounds = PlayListItem::all();
 
         if ($extras->count() === 0) {
             $extras = File::audios()
@@ -636,141 +811,6 @@ class HomeController extends Controller
             ];
         });
 
-        foreach ($tracks as $file) {
-            $zips = ['zip', 'rar', '7z'];
-            $vids = ['mp4', 'avi', 'mov', 'wmv', 'mkv'];
-            $auds =  ['mp3', 'wav', 'ogg', 'm4a', 'flac'];
-            $ext = pathinfo($file->original_file, PATHINFO_EXTENSION);
-            $flag = array_search($ext, $zips) !== false ? 'pack' : (array_search($ext, $vids) !== false ? 'video' : (array_search($ext, $auds) !== false ? 'audio' : 'other'));
-            $data[] = [
-                'id' => (string) 'rmx'. $file->id . '' . $file->user?->id,
-                'artist' => $file->user?->name ?? 'Desconocido',
-                'title' => $file->name,
-                'flag' => $flag,
-                'cover' => $file->getPosterUrl() ?? $file->user->photo ?? config('app.logo_alter'),
-                'bpm' => $file->bpm,
-                'key' => $file->musical_note ?? '7A',
-                'genre' => $file->categories->pluck('name')->toArray() ?? ['CubanPool'],
-                'price' => $file->price,
-                'url' => Storage::disk('s3')->url($file->file),
-                'isNew' => Carbon::parse($file->created_at)->isCurrentDay(),
-                'downloads' => $file->download_count,
-                'canBeDownload' => $file->canBeDownload(),
-                'downloadLink' => $file->canBeDownload() ? route('file.download', $file->id) : null,
-                'addToCart' => route('file.add.cart', $file->id),
-                'created_at' => $file->created_at,
-            ];
-        }
-
-        foreach ($sounds as $sound) {
-            $ext = pathinfo($sound->file_path, PATHINFO_EXTENSION);
-            $data[] = [
-                'id' => (string) 'snd'. $sound->id . '' . $sound->playlist?->id,
-                'artist' => $sound->playlist?->user?->name ?? 'Desconocido',
-                'title' => $sound->title,
-                'flag' => 'audio',
-                'cover' => $sound->getCoverUrl() ?? config('app.logo_alter'),
-                'bpm' => '',
-                'key' => '',
-                'genre' => ['Playlist', $sound->playlist?->name],
-                'price' => $sound->price,
-                'url' => $sound->getFileUrl(),
-                'isNew' => Carbon::parse($sound->created_at)->isCurrentDay(),
-                'downloads' => $sound->downloads->count(),
-                'canBeDownload' => $sound->playlist->canBeDownload(),
-                'downloadLink' => $sound->playlist->canBeDownload() ? route('playlist.download_item', [str_replace(' ', '_', $sound->playlist->name), $sound->id]) : null,
-                'addToCart' => route('playlist.add.item.cart', [str_replace(' ', '_', $sound->playlist->name), $sound->id]),
-                'created_at' => $sound->created_at,
-            ];
-        }
-
-        $filtreds = collect($data);
-
-        /*
-        * FILTRAR LOS TRACKS
-        */
-
-        
-        if ($filtredTitle) {
-            $filtreds = $filtreds->where('title', 'like', '%' . $filtredTitle . '%');
-        }
-
-        if ($filtredArtist) {
-            $artistName = str_replace('_', ' ', $filtredArtist);
-            $filtreds = $filtreds->where('artist', $artistName);
-        }
-
-        if ($filtredBPM) {
-            switch ($filtredBPM) {
-                case 'variable':
-                    $filtreds = $filtreds->filter(function ($item) {
-                            $bpms = $item['bpm'];
-                            $nums = preg_match_all('/\d+/', $bpms);
-                            return $nums > 1;
-                        });
-                    break;
-
-                case '-100':
-                    $filtreds = $filtreds->filter(function ($item) {
-                            preg_match('/(\d+)$/', $item['bpm'], $matches);
-                            return isset($matches[1]) && intval($matches[1]) < 100;
-                        });
-                    break;
-
-                case '100-130':
-                    $filtreds = $filtreds->filter(function ($item) {
-                            preg_match('/(\d+)$/', $item['bpm'], $matches);
-                            return isset($matches[1]) && intval($matches[1]) > 99 && intval($matches[1]) < 130;
-                        });
-                    break;
-
-                case '130-150':
-                    $filtreds = $filtreds->filter(function ($item) {
-                            preg_match('/(\d+)$/', $item['bpm'], $matches);
-                            return isset($matches[1]) && intval($matches[1]) > 129 && intval($matches[1]) < 151;
-                        });
-                    break;
-
-                case '+150':
-                    $filtreds = $filtreds->filter(function ($item) {
-                            preg_match('/(\d+)$/', $item['bpm'], $matches);
-                            return isset($matches[1]) && intval($matches[1]) > 150;
-                        });
-                    break;
-
-                default:
-                    # code...
-                    break;
-            }
-        }
-
-        if ($filtredKey) {
-            $filtreds = $filtreds->where('musical_note', $filtredKey);
-        }
-
-        if ($filtredGenre) {
-            $genreName = str_replace('_', ' ', $filtredGenre);
-            $filtreds = $filtreds->filter(function ($item) use ($genreName) {
-                return in_array($genreName, $item['genre']);
-            })->values();
-        }
-
-        if ($filtredOrder && $filtredOrder === 'most_donwload') {
-            $filtreds = $filtreds->sortByDesc('downloads');
-        } else {
-            $filtreds = $filtreds->sortByDesc('created_at');
-        }
-
-        $artists = User::whereHas('files', function ($q) {
-            $q->audios()->where('status', 'active')
-                ->whereJsonContains('sections', SectionEnum::MAIN->value);
-        })->get();
-
-        $genres = Category::whereHas('files', function ($q) {
-            $q->audios()->where('status', 'active')
-                ->whereJsonContains('sections', SectionEnum::MAIN->value);
-        })->orderBy('name')->get();
-
         $bns = Banner::where('active', true)->get();
         $banners = [];
 
@@ -793,22 +833,6 @@ class HomeController extends Controller
             'heroLinkText' => null,
             'heroLinkAddress' => null,
         ];
-
-        $perPage = 10; 
-        $currentPage = LengthAwarePaginator::resolveCurrentPage();
-
-        $items = $filtreds->slice(($currentPage - 1) * $perPage, $perPage)->values();
-
-        $tracks = new LengthAwarePaginator(
-            $items,
-            $filtreds->count(),
-            $perPage,
-            $currentPage,
-            [
-                'path' => $request->url(),
-                'query' => $request->query(),
-            ]
-        );
 
         return view('music-catalog-alt', compact('index', 'tracks', 'artists', 'genres', 'extras', 'banners', 'metadata'));
     }
@@ -1230,5 +1254,272 @@ class HomeController extends Controller
         ]);
 
         return redirect()->back()->with('success', 'Preferencias actualizadas correctamente');
+    }
+
+    public function remixes_optimized(Request $request)
+    {
+        /*
+        * PARAMETROS DE FILTRADO
+        */
+        $filtredTitle  = trim((string) $request->query('title', ''));
+        $filtredArtist = $this->filterValue($request, 'artist');
+        $filtredBPM    = $this->filterValue($request, 'bpm');
+        $filtredGenre  = $this->filterValue($request, 'genre');
+        $filtredKey    = $this->filterValue($request, 'key');
+        $filtredOrder  = $request->query('order');
+
+        $artistName = $filtredArtist ? str_replace('_', ' ', $filtredArtist) : null;
+        $genreName  = $filtredGenre ? str_replace('_', ' ', $filtredGenre) : null;
+
+        /*
+        * PASO 1: CONSULTAS LIVIANAS (solo columnas necesarias, filtros en la BD)
+        */
+        $filesQuery = File::audios()
+            ->where('status', 'active')
+            ->where('isExclusive', false)
+            ->whereJsonContains('sections', SectionEnum::MAIN->value)
+            ->select('id', 'bpm', 'created_at', 'download_count');
+
+        if ($filtredTitle !== '') {
+            $filesQuery->where('name', 'like', '%' . $filtredTitle . '%');
+        }
+        if ($artistName) {
+            $filesQuery->whereHas('user', fn($q) => $q->where('name', $artistName));
+        }
+        if ($filtredKey) {
+            $filesQuery->where('musical_note', $filtredKey);
+        }
+        if ($genreName) {
+            $filesQuery->whereHas('categories', fn($q) => $q->where('name', $genreName));
+        }
+
+        $rows = $filesQuery->get()
+            ->filter(fn($f) => $this->matchesBpm($f->bpm, $filtredBPM))
+            ->map(fn($f) => [
+                'type'       => 'rmx',
+                'id'         => $f->id,
+                'downloads'  => (int) $f->download_count,
+                'created_at' => $f->created_at?->timestamp ?? 0,
+            ]);
+
+        // Los sounds no tienen bpm ni key: si se filtra por eso, quedan fuera (igual que antes)
+        if (!$filtredBPM && !$filtredKey) {
+            $soundsQuery = PlayListItem::query()
+                ->select('id', 'play_list_id', 'created_at')
+                ->withCount('downloads');
+
+            if ($filtredTitle !== '') {
+                $soundsQuery->where('title', 'like', '%' . $filtredTitle . '%');
+            }
+            if ($artistName) {
+                $soundsQuery->whereHas('playlist.user', fn($q) => $q->where('name', $artistName));
+            }
+            if ($genreName && $genreName !== 'Playlist') {
+                $soundsQuery->whereHas('playlist', fn($q) => $q->where('name', $genreName));
+            }
+
+            $rows = $rows->concat(
+                $soundsQuery->get()->map(fn($s) => [
+                    'type'       => 'snd',
+                    'id'         => $s->id,
+                    'downloads'  => (int) $s->downloads_count,
+                    'created_at' => $s->created_at?->timestamp ?? 0,
+                ])
+            );
+        }
+
+        /*
+        * PASO 2: ORDENAR Y PAGINAR SOBRE LAS FILAS LIVIANAS
+        */
+        $rows = ($filtredOrder === 'most_donwload')
+            ? $rows->sortByDesc('downloads')
+            : $rows->sortByDesc('created_at');
+
+        $perPage     = 10;
+        $currentPage = LengthAwarePaginator::resolveCurrentPage();
+        $pageRows    = $rows->slice(($currentPage - 1) * $perPage, $perPage)->values();
+
+        /*
+        * PASO 3: CARGAR SOLO LOS 10 REGISTROS DE LA PAGINA (con eager loading)
+        */
+        $files = File::with(['user', 'categories'])
+            ->whereIn('id', $pageRows->where('type', 'rmx')->pluck('id'))
+            ->get()->keyBy('id');
+
+        $sounds = PlayListItem::with(['playlist.user'])
+            ->withCount('downloads')
+            ->whereIn('id', $pageRows->where('type', 'snd')->pluck('id'))
+            ->get()->keyBy('id');
+
+        $items = $pageRows->map(function ($row) use ($files, $sounds) {
+            return $row['type'] === 'rmx'
+                ? ($files->has($row['id']) ? $this->mapFile($files[$row['id']], true) : null)
+                : ($sounds->has($row['id']) ? $this->mapSound($sounds[$row['id']]) : null);
+        })->filter()->values();
+
+        $tracks = new LengthAwarePaginator($items, $rows->count(), $perPage, $currentPage, [
+            'path'  => $request->url(),
+            'query' => $request->query(),
+        ]);
+
+        /*
+        * DATOS EXTRAS (artistas, generos y banners cacheados)
+        */
+        $artists = Cache::remember('remixes:artists', now()->addMinutes(10), function () {
+            return User::whereHas('files', function ($q) {
+                $q->audios()->where('status', 'active')
+                    ->whereJsonContains('sections', SectionEnum::MAIN->value);
+            })->get();
+        });
+
+        $genres = Cache::remember('remixes:genres', now()->addMinutes(10), function () {
+            return Category::whereHas('files', function ($q) {
+                $q->audios()->where('status', 'active')
+                    ->whereJsonContains('sections', SectionEnum::MAIN->value);
+            })->orderBy('name')->get();
+        });
+
+        $extrasBase = fn() => File::audios()
+            ->with(['user', 'categories'])
+            ->where('status', 'active')
+            ->where('isExclusive', true)
+            ->whereJsonContains('sections', SectionEnum::MAIN->value);
+
+        // No se cachea: canBeDownload() puede depender del usuario autenticado
+        $extras = $extrasBase()
+            ->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()])
+            ->take(6)->get();
+
+        if ($extras->isEmpty()) {
+            $extras = $extrasBase()->orderBy('created_at', 'desc')->take(6)->get();
+        }
+
+        $extras = $extras->map(fn($f) => $this->mapFile($f, false));
+
+        $banners = Cache::remember('remixes:banners', now()->addMinutes(10), function () {
+            $bns = Banner::where('active', true)->get();
+
+            if ($bns->isEmpty()) {
+                return [['image' => asset('assets/img/hero-base.jpeg')]];
+            }
+
+            return $bns->map(fn($bn) => [
+                'image'   => Storage::disk('s3')->url($bn->path ?? ''),
+                'isVideo' => $bn->isVideo,
+            ])->all();
+        });
+
+        $index = 2;
+
+        $metadata = [
+            'title'           => 'Remixes para DJs en alta calidad',
+            'description'     => 'Descarga los últimos remixes para DJs en alta calidad. Escucha un adelanto y llévalos directo a tu set.',
+            'subtitle'        => 'Remixes',
+            'heroDescription' => '',
+            'heroLinkText'    => null,
+            'heroLinkAddress' => null,
+        ];
+
+        return view('music-catalog-alt', compact('index', 'tracks', 'artists', 'genres', 'extras', 'banners', 'metadata'));
+    }
+
+    /* ------------------------------------------------------------------
+    * HELPERS (private methods del mismo Controller)
+    * ------------------------------------------------------------------ */
+
+    private function filterValue(Request $request, string $name): ?string
+    {
+        $value = $request->query($name);
+        return ($value === null || $value === '' || $value === 'all') ? null : (string) $value;
+    }
+
+    private function matchesBpm($bpm, ?string $filter): bool
+    {
+        if (!$filter) {
+            return true;
+        }
+
+        $bpm = (string) $bpm;
+
+        if ($filter === 'variable') {
+            return preg_match_all('/\d+/', $bpm) > 1;
+        }
+
+        if (!preg_match('/(\d+)$/', $bpm, $m)) {
+            return false;
+        }
+
+        $n = (int) $m[1];
+
+        return match ($filter) {
+            '-100'    => $n < 100,
+            '100-130' => $n > 99 && $n < 130,
+            '130-150' => $n > 129 && $n < 151,
+            '+150'    => $n > 150,
+            default   => true,
+        };
+    }
+
+    private function mapFile(File $file, bool $prefixedId): array
+    {
+        $ext  = pathinfo($file->original_file, PATHINFO_EXTENSION);
+        $flag = match (true) {
+            in_array($ext, ['zip', 'rar', '7z'], true)                  => 'pack',
+            in_array($ext, ['mp4', 'avi', 'mov', 'wmv', 'mkv'], true)   => 'video',
+            in_array($ext, ['mp3', 'wav', 'ogg', 'm4a', 'flac'], true)  => 'audio',
+            default                                                     => 'other',
+        };
+
+        $canDownload = $file->canBeDownload(); // se evalua una sola vez
+
+        $data = [
+            'id'            => $prefixedId ? 'rmx' . $file->id . ($file->user?->id ?? '') : (string) $file->id,
+            'artist'        => $file->user?->name ?? 'Desconocido',
+            'title'         => $file->name,
+            'flag'          => $flag,
+            'cover'         => $file->getPosterUrl() ?? $file->user?->photo ?? config('app.logo_alter'),
+            'bpm'           => $file->bpm,
+            'key'           => $file->musical_note ?? '7A',
+            'genre'         => $file->categories->pluck('name')->toArray(),
+            'price'         => $file->price,
+            'url'           => Storage::disk('s3')->url($file->file),
+            'isNew'         => $file->created_at?->isToday() ?? false,
+            'downloads'     => $file->download_count,
+            'canBeDownload' => $canDownload,
+            'downloadLink'  => $canDownload ? route('file.download', $file->id) : null,
+            'addToCart'     => route('file.add.cart', $file->id),
+        ];
+
+        if ($prefixedId) {
+            $data['created_at'] = $file->created_at;
+        }
+
+        return $data;
+    }
+
+    private function mapSound(PlayListItem $sound): array
+    {
+        $playlist    = $sound->playlist;
+        $playlistUrl = str_replace(' ', '_', $playlist->name);
+        $canDownload = $playlist->canBeDownload();
+
+        return [
+            'id'            => 'snd' . $sound->id . ($playlist->id ?? ''),
+            'artist'        => $playlist->user?->name ?? 'Desconocido',
+            'title'         => $sound->title,
+            'flag'          => 'audio',
+            'cover'         => $sound->getCoverUrl() ?? config('app.logo_alter'),
+            'bpm'           => '',
+            'key'           => '',
+            'genre'         => ['Playlist', $playlist->name],
+            'price'         => $sound->price,
+            'url'           => $sound->getFileUrl(),
+            'isNew'         => $sound->created_at?->isToday() ?? false,
+            'downloads'     => $sound->downloads_count,
+            'canBeDownload' => $canDownload,
+            'downloadLink'  => $canDownload ? route('playlist.download_item', [$playlistUrl, $sound->id]) : null,
+            'addToCart'     => route('playlist.add.item.cart', [$playlistUrl, $sound->id]),
+            'created_at'    => $sound->created_at,
+        ];
     }
 }
