@@ -899,12 +899,7 @@
         <div class="main">
 
             <!-- HERO -->
-            @include('partials.hero', [
-                'baseTooltip' => 'Colecciones curadas para DJs',
-                'baseTitle' => 'Playlists',
-                'baseAscent' => 'Para Tus Sesiones',
-                'baseDescription' => 'Selecciones listas para pinchar, organizadas por carpetas según tu estilo y tu pista.',
-            ])
+            @include('partials.hero')
 
             <!-- FOLDERS CAROUSEL -->
             <section class="section">

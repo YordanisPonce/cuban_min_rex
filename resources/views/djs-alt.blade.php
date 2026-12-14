@@ -560,12 +560,7 @@
         </div>
     </div>
     <div id="content">
-        @include('partials.hero', [
-            'baseTooltip' => 'La comunidad CubanPool',
-            'baseTitle' => 'DJs',
-            'baseAscent' => 'Destacados',
-            'baseDescription' => 'Los nombres detrás de tus remixes favoritos.',
-        ])
+        @include('partials.hero')
         <section class="directory" id="directory" aria-labelledby="directoryTitle" aria-busy="true">
             <div class="section-head">
                 <h2 id="directoryTitle">Todos los <span>DJs</span></h2><span class="count" id="totalDjs"></span>

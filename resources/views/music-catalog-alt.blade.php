@@ -1311,12 +1311,14 @@
                                         <h4 title="{{ $t['title'] }}">{{ $t['title'] }}</h4>
                                         <p>{{ $t['artist'] }}</p>
                                         <div class="t-meta">
-                                            <span class="tag"><i class="fas fa-gauge-high"></i> {{ $t['bpm'] }}
-                                                BPM</span>
+                                            @if ($t['bpm'])
+                                                <span class="tag"><i class="fas fa-gauge-high"></i> {{ $t['bpm'] }} BPM</span>
+                                            @endif
                                             <span class="tag"><i class="fas fa-download"></i>
                                                 {{ $t['downloads'] }}</span>
-                                            <span class="tag key key-{{ $t['key'] }}"><i class="fas fa-music"></i>
-                                                {{ $t['key'] }}</span>
+                                            @if ($t['key'])
+                                                <span class="tag key key-{{ $t['key'] }}"><i class="fas fa-music"></i> {{ $t['key'] }}</span>
+                                            @endif
                                             @foreach ($t['genre'] as $g)
                                                 <span class="tag">{{ $g }}</span>
                                             @endforeach

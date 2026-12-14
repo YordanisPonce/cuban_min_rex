@@ -16,12 +16,14 @@ use App\Models\NotificationSettings;
 use App\Models\Order;
 use App\Models\Plan;
 use App\Models\PlayList;
+use App\Models\PlayListItem;
 use App\Models\Setting;
 use App\Models\User;
 use App\Models\UserNotification;
 use App\Notifications\ContactNotification;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 
@@ -584,10 +586,12 @@ class HomeController extends Controller
         $filtredKey = request()->get('key') != 'all' ? request()->get('key') : null;
         $filtredOrder = request()->get('order') ?? null;
 
+        $data = [];
+
         $tracks = File::audios()
             ->where('status', 'active')
             ->where('isExclusive', false)
-            ->whereJsonContains('sections', SectionEnum::MAIN->value);
+            ->whereJsonContains('sections', SectionEnum::MAIN->value)->get();
 
         $extras = File::audios()
             ->where('status', 'active')
@@ -595,6 +599,8 @@ class HomeController extends Controller
             ->whereJsonContains('sections', SectionEnum::MAIN->value)
             ->whereBetween('created_at', [Carbon::now()->startOfWeek(), Carbon::now()->endOfWeek()])
             ->take(6)->get();
+
+        $sounds = PlayListItem::all();
 
         if ($extras->count() === 0) {
             $extras = File::audios()
@@ -630,94 +636,14 @@ class HomeController extends Controller
             ];
         });
 
-        /*
-        * FILTRAR LOS TRACKS
-        */
-
-        if ($filtredTitle) {
-            $tracks = $tracks->where('name', 'like', '%' . $filtredTitle . '%');
-        }
-
-        if ($filtredArtist) {
-            $artistName = str_replace('_', ' ', $filtredArtist);
-            $tracks = $tracks->whereHas('user', function ($q) use ($artistName) {
-                $q->where('name', $artistName);
-            });
-        }
-
-        if ($filtredBPM) {
-            switch ($filtredBPM) {
-                case 'variable':
-                    $tracks = $tracks->whereRaw("
-                            (
-                                LENGTH(
-                                    TRIM(
-                                        REGEXP_REPLACE(bpm, '[^0-9]+', ' ')
-                                    )
-                                ) - LENGTH(
-                                    REPLACE(
-                                        TRIM(
-                                            REGEXP_REPLACE(bpm, '[^0-9]+', ' ')
-                                        ), ' ', ''
-                                    )
-                                )
-                            ) + 1 > 1
-                        ");
-                    break;
-
-                case '-100':
-                    $tracks = $tracks->whereRaw("bpm REGEXP '^[^0-9]*[0-9]+[^0-9]*$'")
-                        ->whereRaw("CAST(REGEXP_SUBSTR(bpm, '[0-9]+') AS UNSIGNED) < 100");
-                    break;
-
-                case '100-130':
-                    $tracks = $tracks->whereRaw("bpm REGEXP '^[^0-9]*[0-9]+[^0-9]*$'")
-                        ->whereRaw("CAST(REGEXP_SUBSTR(bpm, '[0-9]+') AS UNSIGNED) BETWEEN 99 AND 130");
-                    break;
-
-                case '130-150':
-                    $tracks = $tracks->whereRaw("bpm REGEXP '^[^0-9]*[0-9]+[^0-9]*$'")
-                        ->whereRaw("CAST(REGEXP_SUBSTR(bpm, '[0-9]+') AS UNSIGNED) BETWEEN 129 AND 151");
-                    break;
-
-                case '+150':
-                    $tracks = $tracks->whereRaw("bpm REGEXP '^[^0-9]*[0-9]+[^0-9]*$'")
-                        ->whereRaw("CAST(REGEXP_SUBSTR(bpm, '[0-9]+') AS UNSIGNED) > 150");
-                    break;
-
-                default:
-                    # code...
-                    break;
-            }
-        }
-
-        if ($filtredKey) {
-            $tracks = $tracks->where('musical_note', $filtredKey);
-        }
-
-        if ($filtredGenre) {
-            $genreName = str_replace('_', ' ', $filtredGenre);
-            $tracks = $tracks->whereHas('categories', function ($q) use ($genreName) {
-                $q->where('name', $genreName);
-            });
-        }
-
-        if ($filtredOrder && $filtredOrder === 'most_donwload') {
-            $tracks = $tracks->orderBy('download_count', 'desc');
-        } else {
-            $tracks = $tracks->orderBy('created_at', 'desc');
-        }
-
-        $tracks = $tracks->paginate(10)->withQueryString();      
-
-        $tracks->getCollection()->transform(function ($file) {
+        foreach ($tracks as $file) {
             $zips = ['zip', 'rar', '7z'];
             $vids = ['mp4', 'avi', 'mov', 'wmv', 'mkv'];
             $auds =  ['mp3', 'wav', 'ogg', 'm4a', 'flac'];
             $ext = pathinfo($file->original_file, PATHINFO_EXTENSION);
             $flag = array_search($ext, $zips) !== false ? 'pack' : (array_search($ext, $vids) !== false ? 'video' : (array_search($ext, $auds) !== false ? 'audio' : 'other'));
-            return [
-                'id' => (string) $file->id,
+            $data[] = [
+                'id' => (string) 'rmx'. $file->id . '' . $file->user?->id,
                 'artist' => $file->user?->name ?? 'Desconocido',
                 'title' => $file->name,
                 'flag' => $flag,
@@ -734,7 +660,106 @@ class HomeController extends Controller
                 'addToCart' => route('file.add.cart', $file->id),
                 'created_at' => $file->created_at,
             ];
-        });
+        }
+
+        foreach ($sounds as $sound) {
+            $ext = pathinfo($sound->file_path, PATHINFO_EXTENSION);
+            $data[] = [
+                'id' => (string) 'snd'. $sound->id . '' . $sound->playlist?->id,
+                'artist' => $sound->playlist?->user?->name ?? 'Desconocido',
+                'title' => $sound->title,
+                'flag' => 'audio',
+                'cover' => $sound->getCoverUrl() ?? config('app.logo_alter'),
+                'bpm' => '',
+                'key' => '',
+                'genre' => ['Playlist', $sound->playlist?->name],
+                'price' => $sound->price,
+                'url' => $sound->getFileUrl(),
+                'isNew' => Carbon::parse($sound->created_at)->isCurrentDay(),
+                'downloads' => $sound->downloads->count(),
+                'canBeDownload' => $sound->playlist->canBeDownload(),
+                'downloadLink' => $sound->playlist->canBeDownload() ? route('playlist.download_item', [str_replace(' ', '_', $sound->playlist->name), $sound->id]) : null,
+                'addToCart' => route('playlist.add.item.cart', [str_replace(' ', '_', $sound->playlist->name), $sound->id]),
+                'created_at' => $sound->created_at,
+            ];
+        }
+
+        $filtreds = collect($data);
+
+        /*
+        * FILTRAR LOS TRACKS
+        */
+
+        
+        if ($filtredTitle) {
+            $filtreds = $filtreds->where('title', 'like', '%' . $filtredTitle . '%');
+        }
+
+        if ($filtredArtist) {
+            $artistName = str_replace('_', ' ', $filtredArtist);
+            $filtreds = $filtreds->where('artist', $artistName);
+        }
+
+        if ($filtredBPM) {
+            switch ($filtredBPM) {
+                case 'variable':
+                    $filtreds = $filtreds->filter(function ($item) {
+                            $bpms = $item['bpm'];
+                            $nums = preg_match_all('/\d+/', $bpms);
+                            return $nums > 1;
+                        });
+                    break;
+
+                case '-100':
+                    $filtreds = $filtreds->filter(function ($item) {
+                            preg_match('/(\d+)$/', $item['bpm'], $matches);
+                            return isset($matches[1]) && intval($matches[1]) < 100;
+                        });
+                    break;
+
+                case '100-130':
+                    $filtreds = $filtreds->filter(function ($item) {
+                            preg_match('/(\d+)$/', $item['bpm'], $matches);
+                            return isset($matches[1]) && intval($matches[1]) > 99 && intval($matches[1]) < 130;
+                        });
+                    break;
+
+                case '130-150':
+                    $filtreds = $filtreds->filter(function ($item) {
+                            preg_match('/(\d+)$/', $item['bpm'], $matches);
+                            return isset($matches[1]) && intval($matches[1]) > 129 && intval($matches[1]) < 151;
+                        });
+                    break;
+
+                case '+150':
+                    $filtreds = $filtreds->filter(function ($item) {
+                            preg_match('/(\d+)$/', $item['bpm'], $matches);
+                            return isset($matches[1]) && intval($matches[1]) > 150;
+                        });
+                    break;
+
+                default:
+                    # code...
+                    break;
+            }
+        }
+
+        if ($filtredKey) {
+            $filtreds = $filtreds->where('musical_note', $filtredKey);
+        }
+
+        if ($filtredGenre) {
+            $genreName = str_replace('_', ' ', $filtredGenre);
+            $filtreds = $filtreds->filter(function ($item) use ($genreName) {
+                return in_array($genreName, $item['genre']);
+            })->values();
+        }
+
+        if ($filtredOrder && $filtredOrder === 'most_donwload') {
+            $filtreds = $filtreds->sortByDesc('downloads');
+        } else {
+            $filtreds = $filtreds->sortByDesc('created_at');
+        }
 
         $artists = User::whereHas('files', function ($q) {
             $q->audios()->where('status', 'active')
@@ -768,6 +793,22 @@ class HomeController extends Controller
             'heroLinkText' => null,
             'heroLinkAddress' => null,
         ];
+
+        $perPage = 10; 
+        $currentPage = LengthAwarePaginator::resolveCurrentPage();
+
+        $items = $filtreds->slice(($currentPage - 1) * $perPage, $perPage)->values();
+
+        $tracks = new LengthAwarePaginator(
+            $items,
+            $filtreds->count(),
+            $perPage,
+            $currentPage,
+            [
+                'path' => $request->url(),
+                'query' => $request->query(),
+            ]
+        );
 
         return view('music-catalog-alt', compact('index', 'tracks', 'artists', 'genres', 'extras', 'banners', 'metadata'));
     }
