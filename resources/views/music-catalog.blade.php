@@ -1451,14 +1451,15 @@
         }, 1200));
     </script>
     <script>
-        let playBtns = document.querySelectorAll('.t-play');
-        let trackCards = document.querySelectorAll('.track');
         let currentTrack = null;
+        let isPlaying = false;
 
-        function resetBtns(element) {
+        function resetBtns() {
+            const playBtns = document.querySelectorAll('.t-play');
+            const trackCards = document.querySelectorAll('.track');
             playBtns.forEach(button => () => {
                 var icon = button.querySelector('i');
-                if (icon != null && button.dataset.id != currentTrack) {
+                if (icon != null) {
                     icon.className = 'fas fa-play';
                 }
             });
@@ -1468,9 +1469,12 @@
         }
 
         function closePlayer(element, flag = 'audio') {
-            if (element != undefined && element != null) {
-                const trackCard = $(''+ element.dataset.id);
+            isPlaying = false;
+            if(element == null){
+                const trackCard = $(currentTrack);
+                const icon = trackCard?.querySelector('.t-play i');
                 trackCard.classList.remove('playing');
+                icon.className = 'fas fa-play';
             }
             const el = document.getElementById('bottom-player');
             const elv = document.getElementById('video-player');
@@ -1499,9 +1503,11 @@
                 document.getElementById('player-title').textContent = element.dataset.track;
                 document.getElementById('player-artist').textContent = element.dataset.artist;
             }
-            if(currentTrack == element.dataset.id) trackCard.classList.add('playing');
+            if (currentTrack == element.dataset.id) trackCard.classList.add('playing');
             var icon = element.querySelector('i');
-            if (icon != null) {
+            if (icon != null && currentTrack == element.dataset.id) {
+                icon.className = 'fas fa-pause';
+            } else {
                 icon.className = 'fas fa-play';
             }
         }
@@ -1509,6 +1515,10 @@
         function pausePlayer(element, flag = 'audio') {
             const trackCard = $(element.dataset.id);
             trackCard.classList.remove('playing');
+            var icon = element.querySelector('i');
+            if (icon != null && currentTrack == element.dataset.id) {
+                icon.className = 'fas fa-play';
+            }
         }
 
         function verifySource(element, flag = 'audio') {
@@ -1531,29 +1541,52 @@
                 }
             });
             videoPlayer.addEventListener('play', () => {
+                isPlaying = true;
                 showPlayer(element, 'video');
             });
             videoPlayer.addEventListener('pause', () => {
+                isPlaying = false;
                 pausePlayer(element, 'video');
             });
             videoPlayer.addEventListener("ended", () => {
+                isPlaying = false;
                 closePlayer();
             });
             audioPlayer.addEventListener('play', () => {
+                isPlaying = true;
                 showPlayer(element, 'audio');
             });
             audioPlayer.addEventListener('pause', () => {
+                isPlaying = false;
                 pausePlayer(element, 'audio');
             });
             audioPlayer.addEventListener("ended", () => {
+                isPlaying = false;
                 closePlayer();
             });
         }
 
         function playTrack(element) {
-            showToast('Cargando ' + element.dataset.track);
-            resetBtns(element);
+            const audioPlayer = document.getElementById('plyr-audio-player');
+            const videoPlayer = document.getElementById('plyr-video-player');
             var icon = element.querySelector('i');
+            if (currentTrack == element.dataset.id && isPlaying) {
+                isPlaying = false;
+                audioPlayer.pause();
+                videoPlayer.pause();
+                if (icon != null) {
+                    icon.className = 'fas fa-play';
+                }
+                return;
+            } else if (currentTrack == element.dataset.id && !isPlaying) {
+                isPlaying = true;
+                element.dataset.flag == 'audio' ? audioPlayer.play() : videoPlayer.play();
+                if (icon != null) {
+                    icon.className = 'fas fa-pause';
+                }
+                return;
+            }
+            showToast('Cargando ' + element.dataset.track);
             if (icon != null) {
                 icon.className = 'fa fa-spinner fa-spin';
             }

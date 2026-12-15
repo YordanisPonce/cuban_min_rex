@@ -4,6 +4,7 @@ namespace App\Observers;
 
 use App\Http\Controllers\NotificationController;
 use App\Models\File;
+use App\Models\PlayListItem;
 use App\Models\User;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -53,6 +54,12 @@ class RemixObserver
                 Storage::disk('s3')->delete($originalFilePath);
                 NotificationController::sendSistemNtf($dev->id, 'Archivo Original Eliminado', 'El archivo original '.$file->name.' ha sido eliminado de AWS S3');
             }
+        }
+        $sound = PlayListItem::where('file_path', $file->original_file)->first();
+        if ($sound) {
+            Log::info('Deleting PlayListItem with ID: '. $sound->id .' associated with file: '. $file->name);
+            $sound->delete();
+            NotificationController::sendSistemNtf($dev->id, 'PlayListItem Eliminado', 'El PlayListItem asociado al archivo '.$file->name.' ha sido eliminado');
         }
     }
 
