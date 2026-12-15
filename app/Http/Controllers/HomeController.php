@@ -1305,7 +1305,7 @@ class HomeController extends Controller
         // Los sounds no tienen bpm ni key: si se filtra por eso, quedan fuera (igual que antes)
         if (!$filtredBPM && !$filtredKey) {
             $soundsQuery = PlayListItem::query()
-                ->select('id', 'playlist_id', 'created_at')
+                ->select('id', 'play_list_id', 'created_at')
                 ->withCount('downloads');
 
             if ($filtredTitle !== '') {
