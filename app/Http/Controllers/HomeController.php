@@ -1274,12 +1274,11 @@ class HomeController extends Controller
         /*
         * PASO 1: CONSULTAS LIVIANAS (solo columnas necesarias, filtros en la BD)
         */
-        $visibleRemixes = fn () => File::audios()
+        $filesQuery = File::audios()
             ->where('status', 'active')
             ->where('isExclusive', false)
-            ->whereJsonContains('sections', SectionEnum::MAIN->value);
-
-        $filesQuery = $visibleRemixes()->select('id', 'bpm', 'created_at', 'download_count');
+            ->whereJsonContains('sections', SectionEnum::MAIN->value)
+            ->select('id', 'bpm', 'created_at', 'download_count');
 
         if ($filtredTitle !== '') {
             $filesQuery->where('name', 'like', '%' . $filtredTitle . '%');
@@ -1306,14 +1305,8 @@ class HomeController extends Controller
         // Los sounds no tienen bpm ni key: si se filtra por eso, quedan fuera (igual que antes)
         if (!$filtredBPM && !$filtredKey) {
             $soundsQuery = PlayListItem::query()
-                ->select('id', 'play_list_id', 'file_path', 'created_at')
-                ->withCount('downloads')
-                ->where(function ($q) use ($visibleRemixes) {
-                    $q->whereNull('file_path')
-                    ->orWhereNotIn('file_path',
-                        $visibleRemixes()->select('original_file')->whereNotNull('original_file')
-                    );
-                });
+                ->select('id', 'playlist_id', 'created_at')
+                ->withCount('downloads');
 
             if ($filtredTitle !== '') {
                 $soundsQuery->where('title', 'like', '%' . $filtredTitle . '%');
