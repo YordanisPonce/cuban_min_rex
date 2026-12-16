@@ -42,7 +42,7 @@ class PlayListForm
                                     ->label('Portada de la PlayList')
                                     ->image()
                                     ->directory('playlists/covers')
-                                    ->disk('public')
+                                    ->disk('s3')
                                     ->columnSpanFull(),
                                 Select::make('folder_id')
                                     ->label('Carpeta')

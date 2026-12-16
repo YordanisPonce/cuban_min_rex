@@ -132,7 +132,7 @@ class HomeController extends Controller
             ];
         });
 
-        $playlists = PlayList::orderBy('created_at', 'desc')->take(6)->get();
+        $playlists = PlayList::whereHas('items')->orderBy('created_at', 'desc')->take(6)->get();
 
         $playlists->transform(function ($playlist) {
             $img = $playlist->cover ? $playlist->getCoverUrl() : $playlist->user->photo ?? config('app.logo_alter');
@@ -1302,7 +1302,7 @@ class HomeController extends Controller
                 'created_at' => $f->created_at?->timestamp ?? 0,
             ]);
 
-        // Los sounds no tienen bpm ni key: si se filtra por eso, quedan fuera (igual que antes)
+        /*
         if (!$filtredBPM && !$filtredKey) {
             $soundsQuery = PlayListItem::query()
                 ->select('id', 'play_list_id', 'created_at')
@@ -1326,7 +1326,7 @@ class HomeController extends Controller
                     'created_at' => $s->created_at?->timestamp ?? 0,
                 ])
             );
-        }
+        }*/
 
         /*
         * PASO 2: ORDENAR Y PAGINAR SOBRE LAS FILAS LIVIANAS

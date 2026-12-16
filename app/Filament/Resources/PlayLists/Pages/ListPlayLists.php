@@ -23,7 +23,7 @@ class ListPlayLists extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            //CreateAction::make()->label('Nueva PlayList'),
+            CreateAction::make()->label('Nueva PlayList'),
             Action::make('fastCreate')->label('Cargar Playlist')
             ->icon('heroicon-o-arrow-up-circle')
             ->schema(function($schema) {
