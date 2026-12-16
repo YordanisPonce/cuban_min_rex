@@ -1080,9 +1080,9 @@
                 padding: 2.2rem var(--gutter) 3.4rem;
             }
 
-            .hero-bg::after {
+            /*.hero-bg::after {
                 background: linear-gradient(180deg, rgba(15, 13, 11, .6) 0%, rgba(15, 13, 11, .93) 100%);
-            }
+            }*/
 
             .hero-text {
                 max-width: 100%;

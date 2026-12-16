@@ -30,9 +30,9 @@ class CheckAWSFiles extends Command
         try {
             $this->info('Obteniendo archivos de playlists');
             $archivos = PlayListItem::all();
-            $this->info(count($archivos). 'archivos encontrados. Verificando Archivos Huerfanos sin playlists.');
+            $this->info(count($archivos). ' archivos encontrados. Verificando Archivos Huerfanos sin playlists.');
             $archivosHuerfanos = PlayListItem::whereNull('play_list_id')->get();
-            $this->info(count($archivosHuerfanos). 'archivos huerfanos encontrados. Comprobando cuantos existen todavía en AWS.');
+            $this->info(count($archivosHuerfanos). ' archivos huerfanos encontrados. Comprobando cuantos existen todavía en AWS.');
             $existentes = 0;
             foreach ($archivosHuerfanos as $ah) {
                 $ruta = Storage::disk('s3')->url($ah->file_path);
@@ -40,7 +40,7 @@ class CheckAWSFiles extends Command
                     $existentes++;
                 }
             }
-            $this->info($existentes . 'archivos huerfanos encontrados en AWS.');
+            $this->info($existentes . ' archivos huerfanos encontrados en AWS.');
         } catch (\Throwable $th) {
             $this->error('No se pudo correr el comando: '. $th->getMessage());
         }
