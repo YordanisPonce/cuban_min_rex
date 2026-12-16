@@ -53,7 +53,7 @@ class EditPlayList extends EditRecord
         ];
     }
 
-    protected function mutateFormDataBeforeSave(array $data): array
+    /*protected function mutateFormDataBeforeSave(array $data): array
     {
         if ($data['cover']) {
             $imagePath = Storage::disk('public')->path($data['cover']);
@@ -74,5 +74,5 @@ class EditPlayList extends EditRecord
             Storage::disk('public')->delete($imagePath);
         }
         return $data;
-    }
+    }*/
 }
