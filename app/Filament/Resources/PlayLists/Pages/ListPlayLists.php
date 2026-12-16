@@ -37,6 +37,12 @@ class ListPlayLists extends ListRecords
                             ->options(fn () => \App\Models\Folder::where('type', FolderTypeEnum::PLAYLIST->value)->pluck('name', 'id'))
                             ->searchable()
                             ->preload(),
+                        FileUpload::make('cover')
+                            ->label('Portada de la PlayList')
+                            ->image()
+                            ->directory('playlists/covers')
+                            ->disk('s3')
+                            ->columnSpanFull(),
                         FileUpload::make('items')
                             ->label('Archivos')
                             ->helperText('Puedes subir múltiples archivos de audio para esta playlist. Mientras mayor cantidad de archivos, más tiempo tomará el procesamiento. Se paciente, por favor.')
@@ -60,6 +66,7 @@ class ListPlayLists extends ListRecords
                         'name' => $data['name'],
                         'price' => $data['price'] ?? 0.00,
                         'user_id' => auth()->id(),
+                        'cover' => $data['cover'],
                     ]);
                     // Procesar cada archivo subido                
                     foreach ($data['items'] as $file) {
