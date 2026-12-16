@@ -481,6 +481,13 @@
                 transform: none;
             }
         }
+
+        @media (max-width: 1024px){
+            .hero {
+                height: auto !important;
+                min-height: auto !important;
+            }
+        }
     </style>
 
     @stack('styles')
