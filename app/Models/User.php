@@ -164,10 +164,12 @@ class User extends Authenticatable implements FilamentUser
     {
         if($this->hasActivePlan()){
             $susc = $this->getActivePlan();
-            Subscription::updateOrCreate(
-                ['user_id' => $this->id],
-                ['plan_name' => $susc->name, 'plan_price' => $susc->price, 'max_downloads' => $susc->downloads, 'ends_at' => $this->plan_expires_at]
-            );
+            if($susc){
+                Subscription::updateOrCreate(
+                    ['user_id' => $this->id],
+                    ['plan_name' => $susc->name, 'plan_price' => $susc->price, 'max_downloads' => $susc->downloads, 'ends_at' => $this->plan_expires_at]
+                );
+            }
         }
     }
 
