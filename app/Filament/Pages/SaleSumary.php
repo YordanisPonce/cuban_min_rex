@@ -6,6 +6,8 @@ use App\Enums\SectionEnum;
 use App\Livewire\DownloadsSummaryTable;
 use App\Models;
 use App\Models\Category;
+use App\Models\File;
+use App\Models\Sale;
 use BackedEnum;
 use Carbon\Carbon;
 use Filament\Forms\Concerns\InteractsWithForms;
@@ -60,11 +62,18 @@ class SaleSumary extends Page implements HasForms, HasTable
                     }
                     return '-';
                 }),
-                Tables\Columns\TextColumn::make('files.categories')
+                Tables\Columns\TextColumn::make('file.categories')
                     ->label('Categorías')
                     ->badge()
                     ->getStateUsing(function ($record) {
-                        return $record->file?->categories->pluck('name') ?? 'Desconocido';
+                        if ($record->file) {
+                            return $record->file->categories->pluck('name') ?? 'Desconocido';
+                        } elseif ($record->playlist) {
+                            return $record->playlist?->folder?->name ?? 'Desconocido';
+                        } elseif ($record->playlistItem) {
+                            return 'Audio: '.$record->playlistItem->playlist?->folder?->name ?? 'Desconocido';
+                        }
+                        return 'Desconocido';
                     })
                     ->default('Sin categoría'),
                 Tables\Columns\TextColumn::make('customer_email')->label('Cliente')->default('Usuario Anónimo'),
@@ -94,15 +103,23 @@ class SaleSumary extends Page implements HasForms, HasTable
 
     protected function getTableQuery()
     {
-        $query = auth()->user()->pendingSales();
+        $userId = auth()->id();
 
-        return $query->orderBy('sales.created_at', 'desc');
+        $query = Sale::query()
+            ->where(function ($q) use ($userId) {
+                $q->whereHas('file', fn ($f) => $f->where('user_id', $userId))
+                    ->orWhereHas('playlist', fn ($p) => $p->where('user_id', $userId))
+                    ->orWhereHas('playlistItem.playlist', fn ($p) => $p->where('user_id', $userId));
+            })
+            ->where('status', 'pending');;
+
+        return $query->orderBy('created_at', 'desc');
     }
 
     #[Override]
     public function getTableRecordKey(Model|array $record): string
     {
-        return (string) $record->id;
+        return (string) $record?->id;
     }
 
     public function getFooterWidgets(): array

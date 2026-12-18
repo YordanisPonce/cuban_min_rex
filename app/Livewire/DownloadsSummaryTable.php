@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Models;
+use App\Models\Download;
 use Carbon\Carbon;
 use Filament\Tables;
 use Filament\Tables\Enums\PaginationMode;
@@ -68,9 +69,15 @@ class DownloadsSummaryTable extends TableWidget
 
     protected function getTableQuery(): Builder|Relation|null
     {
-        $query = Models\Download::query();
+        $userId = auth()->id();
 
-        $query = auth()->user()->pendingDownloads();
+        $query = Download::query()
+            ->where(function ($q) use ($userId) {
+                $q->whereHas('file', fn ($f) => $f->where('user_id', $userId))
+                    ->orWhereHas('playlist', fn ($p) => $p->where('user_id', $userId))
+                    ->orWhereHas('playlistItem.playlist', fn ($p) => $p->where('user_id', $userId));
+            })
+            ->where('liquidated', false);
 
         return $query->orderBy('created_at', 'desc');
     }
