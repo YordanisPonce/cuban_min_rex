@@ -42,6 +42,8 @@ class PlaylistObserver
                 Log::info('Deleting sound from Storage: '. $filePath);
                 Storage::disk('s3')->delete($filePath);
                 NotificationController::sendSistemNtf($dev->id, 'Sound Eliminado', 'El archivo '.$playListItem->title.' ha sido eliminado de AWS S3');
+            } else {
+                Log::warning('Sound not found in Storage: '. $filePath);
             }
         }
     }
