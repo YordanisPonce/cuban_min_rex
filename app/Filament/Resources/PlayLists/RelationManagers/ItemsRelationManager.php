@@ -184,10 +184,28 @@ class ItemsRelationManager extends RelationManager
                         }
                     }),
                 EditAction::make()->label('Editar')->modalHeading('Editar Archivo a la PlayList'),
-                DeleteAction::make()->label('Eliminar')
+                Action::make('delete')->label('Eliminar')
                     ->modalHeading('Eliminar Archivo de la PlayList')
                     ->modalDescription('¿Estás seguro de que deseas eliminar este archivo de la PlayList? Esta acción no se puede deshacer.')
-                    ->modalSubmitActionLabel('Eliminar'),
+                    ->modalSubmitActionLabel('Eliminar')
+                    ->action(function(PlayListItem $record){
+                        try {
+                            $filePath = $record->file_path;
+                            if (Storage::disk('s3')->exists($filePath)) {
+                                try{
+                                    Storage::disk('s3')->delete($filePath);
+                                    $record->delete();
+                                    Notification::make()->title('Archivo eliminado')->success()->send();
+                                } catch (\Exception $e) {
+                                    Notification::make()->title('Error al eliminar')->body('Error: '. $e->getMessage())->danger()->send();
+                                }
+                            } else {
+                                Notification::make()->title('Error al eliminar')->body('Error: Archivo no encontrado')->danger()->send();
+                            }
+                        } catch (\Throwable $th) {
+                            Notification::make()->title('Error al eliminar')->body('Error: '. $th->getMessage())->danger()->send();
+                        }
+                    }),
             ])
             ->toolbarActions([
                 //

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\DeletedFiles\Tables;
 
 use App\Models\Category;
 use Carbon\Carbon;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -11,10 +12,12 @@ use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
+use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Storage;
 
 class DeletedFilesTable
 {
@@ -58,11 +61,40 @@ class DeletedFilesTable
             ->recordActions([
                 //EditAction::make(),
                 RestoreAction::make()->visible(auth()->user()->role === 'admin'),
-                ForceDeleteAction::make()->label('Eliminar permanentemente')->visible(auth()->user()->role === 'admin'),
+                Action::make('force_delete')->label('Eliminar permanentemente')->visible(auth()->user()->role === 'admin')
+                    ->icon('heroicon-o-trash')
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->modalHeading('Eliminar permanentemente')
+                    ->modalDescription('¿Estás seguro de que deseas eliminar este archivo permanentemente? Esta acción no se puede deshacer.')
+                    ->action(function ($record) {
+                        try {
+                            $filePath = $record->file;
+                            if ($filePath && Storage::disk('s3')->exists($filePath)) {
+                                try {
+                                    Storage::disk('s3')->delete($filePath);
+                                } catch (\Throwable $th) {
+                                    Notification::make()->title('Error al eliminar el preview del almacenamiento s3')->body('Error: '. $th->getMessage())->danger()->send();
+                                }
+                            }
+                            $originalFilePath = $record->original_file;
+                            if ($originalFilePath && Storage::disk('s3')->exists($originalFilePath)) {
+                                try {
+                                    Storage::disk('s3')->delete($originalFilePath);
+                                } catch (\Throwable $th) {
+                                    Notification::make()->title('Error al eliminar el archivo original del almacenamiento s3')->body('Error: '. $th->getMessage())->danger()->send();
+                                }
+                            }
+                            $record->forceDelete();
+                            Notification::make()->title('Archivo eliminado permanentemente')->success()->send();
+                        } catch (\Throwable $th) {
+                            Notification::make()->title('Error al eliminar')->body('Error: '. $th->getMessage())->danger()->send();
+                        }
+                    }),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    ForceDeleteBulkAction::make()->label('Eliminar permanentemente'),
+                    //ForceDeleteBulkAction::make()->label('Eliminar permanentemente'),
                     RestoreBulkAction::make(),
                 ])->visible(auth()->user()->role === 'admin'),
             ]);
