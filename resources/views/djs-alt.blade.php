@@ -514,6 +514,11 @@
             .sk-wrap {
                 padding: 1.5rem 1rem
             }
+
+            .portrait img {
+                object-fit: cover !important;
+                object-position: top !important;
+            }
         }
 
         @media(max-width:291px) {

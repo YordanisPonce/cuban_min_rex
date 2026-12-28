@@ -1556,14 +1556,14 @@
                                 <div class="top-info">
                                     <h4>{{ $item['title'] }}</h4>
                                     <p>{{ $item['artist'] }} • {{ $item['genre'] }} @if(!$item['canDownload'])
-                                • $ {{ $release['price'] }}
+                                • $ {{ $item['price'] }}
                                 @endif</p>
                                 </div><span class="top-dl"><i class="fas fa-download"></i> {{ $item['downloads'] }}</span>
-                                @if(!$release['canDownload'])
-                                <a href="{{ $release['addToCart'] }}" class="top-play btn-buy"
+                                @if(!$item['canDownload'])
+                                <a href="{{ $item['addToCart'] }}" class="top-play btn-buy"
                                     ><i class="fas fa-shopping-cart"></i></a>
                                 @else
-                                <a href="{{ $release['downloadLink'] }}" class="top-play btn-buy"
+                                <a href="{{ $item['downloadLink'] }}" class="top-play btn-buy"
                                     ><i class="fas fa-download"></i></a>
                                 @endif
                                 <span class="top-play btn-play"
