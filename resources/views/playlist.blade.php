@@ -43,6 +43,16 @@
             display: flex;
             gap: 20px;
         }
+
+        @media (max-width: 680px){
+            .hidden-sm{
+                display: none !important;
+            }
+
+            .track-header, .track-row {
+                grid-template-columns: 30px 1fr auto 30px !important;
+            }
+        }
     </style>
     @if ($playlist->canBeDownload())
         <style>
@@ -90,8 +100,8 @@
 
         <h2 class="section-title"><i class="fas fa-list-ol"></i> Canciones</h2>
         <div class="track-header">
-            <span>#</span><span>Título</span><span>Descargas</span><span
-                style="text-align:center;">Precio</span><span></span>
+            <span>#</span><span>Título</span><span class="hidden-sm">Descargas</span><span
+                style="text-align:center;">Precio</span><span class="hidden-sm"></span>
         </div>
         <div id="trackList"></div>
 
@@ -117,14 +127,14 @@
                 tl.innerHTML += `<div class="track-row" id="${t.id}">
                     <div style="position:relative;text-align:center;"><span class="track-num">${i + 1}</span><div class="track-play-icon" onclick="handleCardPlay(${t.id})"><i class="fas fa-play"></i></div></div>
                     <div class="track-info"><img class="track-cover" src="${t.img}" alt="${t.title}"><div style="min-width:0;"><div class="track-title"><a href="${t.info}">${t.title}</a></div><div class="track-artist">${t.artist}</div></div></div>
-                    <div class="track-downloads"><i class="fas fa-download" style="margin-right:3px;font-size:.65rem;"></i>${t.downloads}</div>
+                    <div class="track-downloads hidden-sm"><i class="fas fa-download" style="margin-right:3px;font-size:.65rem;"></i>${t.downloads}</div>
                     <div class="track-price">${t.price}</div><div><a class="btn-secondary add-to-cart" href="${t.downloadLink}"><i class="fas fa-download"></i> <span>Descargar</span></a></div>
                 </div>`;
             } else {
                 tl.innerHTML += `<div class="track-row" id="${t.id}">
                     <div style="position:relative;text-align:center;"><span class="track-num">${i + 1}</span><div class="track-play-icon" onclick="handleCardPlay(${t.id})"><i class="fas fa-play"></i></div></div>
                     <div class="track-info"><img class="track-cover" src="${t.img}" alt="${t.title}"><div style="min-width:0;"><div class="track-title animated-container"><a class="animated-infinity-scroll-x" href="${t.info}">${t.title}</a></div><div class="track-artist">${t.artist}</div></div></div>
-                    <div class="track-downloads"><i class="fas fa-download" style="margin-right:3px;font-size:.65rem;"></i>${t.downloads}</div>
+                    <div class="track-downloads hidden-sm"><i class="fas fa-download" style="margin-right:3px;font-size:.65rem;"></i>${t.downloads}</div>
                     <div class="track-price">${t.price}</div><div><a class="btn-secondary add-to-cart" href="${t.addToCart}"><i class="fas fa-cart-plus"></i> <span>Añadir</span></a></div>
                 </div>`;
             }
