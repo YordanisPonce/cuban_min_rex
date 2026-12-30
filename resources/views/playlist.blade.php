@@ -14,7 +14,8 @@
 @endphp
 
 @section('title', $playlist->name)
-@section('description', 'Detalles de la playlist: ' . $playlist->name .'. Escuchala completa y elige tus tracks favoritos.')
+@section('description', 'Detalles de la playlist: ' . $playlist->name . '. Escuchala completa y elige tus tracks
+    favoritos.')
 @section('robots', 'noindex, follow')
 
 @push('styles')
@@ -23,71 +24,52 @@
         .filters-bar {
             max-width: 1400px;
         }
+
         .btn-next,
-        .btn-prev{
+        .btn-prev {
             color: white;
             cursor: pointer;
             transition: all .2s
         }
-        .btn-next:hover,.btn-prev:hover {
+
+        .btn-next:hover,
+        .btn-prev:hover {
             transform: scale(1.2);
             color: var(--primary)
         }
-        .track-title{
+
+        .track-title {
             justify-content: space-between;
             display: flex;
             gap: 20px;
         }
-        
-        @keyframes slideRightAnimation {
-            0% {
-                transform: translateX(100%);
-                opacity: 1;
-            }
-
-            100% {
-                transform: translateX(-100%);
-                opacity: 1;
-            }
-        }
-
-        .animated-container{
-            overflow: hidden;
-        }
-
-        @media (max-width: 680px){
-            .animated-infinity-scroll-x {
-                animation-name: slideRightAnimation;
-                animation-duration: 10s;
-                animation-timing-function: linear;
-                animation-delay: 0s;
-                animation-iteration-count: infinite;
-                animation-direction: normal;
-                animation-fill-mode: both;
-            }
-        }
     </style>
-    @if($playlist->canBeDownload())
-    <style>
-        @media(min-width: 800px){
-            .track-row, .track-header{
-                grid-template-columns: 40px 1fr 100px 100px 130px;
+    @if ($playlist->canBeDownload())
+        <style>
+            @media(min-width: 800px) {
+
+                .track-row,
+                .track-header {
+                    grid-template-columns: 40px 1fr 100px 100px 130px;
+                }
             }
-        }
-    </style>
+        </style>
     @endif
 @endpush
 
 @section('content')
-    <div class="main"> 
+    <div class="main">
         <div class="playlist-header">
             <img class="playlist-cover" src="{{ $cover }}" alt="Club Latino Mix">
             <div class="playlist-meta">
-                <div class="playlist-label"><span class="track-genre"><i class="fas fa-list"></i> {{ $playlist->folder?->name ?? 'Playlist' }}</span></div>
+                <div class="playlist-label"><span class="track-genre"><i class="fas fa-list"></i>
+                        {{ $playlist->folder?->name ?? 'Playlist' }}</span></div>
                 <h1 class="playlist-title">{{ $playlist->name }}</h1>
                 <p class="playlist-desc">{{ $playlist->description }}</p>
                 <div class="playlist-info-row">
-                    <a class="playlist-creator" href="{{ route('dj', str_replace(' ', '_', $playlist->user?->name ?? 'CubanPool')) }}"><img src="{{ $playlist->user->photo ?? config('app.logo') }}"
+                    <a class="playlist-creator"
+                        href="{{ route('dj', str_replace(' ', '_', $playlist->user?->name ?? 'CubanPool')) }}"><img
+                            src="{{ $playlist->user->photo ?? config('app.logo') }}"
                             alt="{{ $playlist->user?->name ?? 'CubanPool' }}"><span>{{ $playlist->user?->name ?? 'CubanPool' }}</span></a>
                     <span><i class="fas fa-music"></i> {{ $playlist->items->count() }} pistas</span>
                     <span><i class="fas fa-download"></i> {{ NumEnum::letter_format($playlist->downloads->count()) }}
@@ -98,8 +80,9 @@
                         Todo</button>
                     <button class="btn-secondary" onclick="playRandom()"><i class="fas fa-random"></i> Aleatorio</button>
                     @if ($playlist->canBeDownload() && false)
-                        <a class="btn-secondary" href="{{ route('playlist.download', str_replace(' ', '_' , $playlist->name)) }}" onclick="downloadAll()"><i
-                                class="fas fa-download"></i> Descargar Completa</a>
+                        <a class="btn-secondary"
+                            href="{{ route('playlist.download', str_replace(' ', '_', $playlist->name)) }}"
+                            onclick="downloadAll()"><i class="fas fa-download"></i> Descargar Completa</a>
                     @endif
                 </div>
             </div>
@@ -130,7 +113,7 @@
 
         const tl = document.getElementById('trackList');
         tracks.forEach((t, i) => {
-            if(t.canDownload){
+            if (t.canDownload) {
                 tl.innerHTML += `<div class="track-row" id="${t.id}">
                     <div style="position:relative;text-align:center;"><span class="track-num">${i + 1}</span><div class="track-play-icon" onclick="handleCardPlay(${t.id})"><i class="fas fa-play"></i></div></div>
                     <div class="track-info"><img class="track-cover" src="${t.img}" alt="${t.title}"><div style="min-width:0;"><div class="track-title"><a href="${t.info}">${t.title}</a></div><div class="track-artist">${t.artist}</div></div></div>
@@ -316,11 +299,70 @@
             }
         }
 
-        function downloadAll(){
+        function downloadAll() {
             document.getElementById('wloader').style.display = 'flex';
         }
     </script>
-    
+    <script>
+        const PAUSA = 2000; // ms quieto antes de cada vuelta
+        const VELOCIDAD = 45; // píxeles por segundo
+        const movil = matchMedia('(max-width: 600px)');
+
+        function ajustar(caja) {
+            const pista = caja.querySelector('.animated-infinity-scroll-x');
+            const nombre = pista.dataset.nombre ??= pista.textContent.trim();
+
+            // Volver al estado normal antes de medir
+            pista.getAnimations().forEach(a => a.cancel());
+            pista.textContent = nombre;
+
+            // Si cabe (o no es móvil), no se mueve
+            if (!movil.matches || pista.getBoundingClientRect().width <= caja.clientWidth) return;
+
+            const original = document.createElement('span');
+            original.textContent = nombre;
+            const copia = original.cloneNode(true);
+            copia.setAttribute('aria-hidden', 'true');
+            pista.replaceChildren(original, copia);
+
+            const distancia = original.getBoundingClientRect().width; // nombre + 2 espacios
+            const total = PAUSA + distancia / VELOCIDAD * 1000;
+
+            pista.animate([{
+                    transform: 'translateX(0)',
+                    offset: 0
+                },
+                {
+                    transform: 'translateX(0)',
+                    offset: PAUSA / total
+                },
+                {
+                    transform: `translateX(-${distancia}px)`,
+                    offset: 1
+                }
+            ], {
+                duration: total,
+                iterations: Infinity
+            });
+        }
+
+        const cajas = document.querySelectorAll('.animated-container');
+        const anchos = new WeakMap();
+        const observador = new ResizeObserver(entradas => {
+            for (const {
+                    target,
+                    contentRect
+                }
+                of entradas) {
+                if (anchos.get(target) === contentRect.width) continue;
+                anchos.set(target, contentRect.width);
+                ajustar(target);
+            }
+        });
+
+        document.fonts.ready.then(() => cajas.forEach(c => observador.observe(c)));
+        movil.addEventListener('change', () => cajas.forEach(ajustar));
+    </script>
     @isset($error)
         <script>
             Swal.fire({

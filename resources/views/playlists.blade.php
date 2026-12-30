@@ -622,34 +622,6 @@
 
         /* PLAYLIST LIST */
 
-        @keyframes slideRightAnimation {
-            0% {
-                transform: translateX(100%);
-                opacity: 1;
-            }
-
-            100% {
-                transform: translateX(-100%);
-                opacity: 1;
-            }
-        }
-
-        .animated-container{
-            overflow: hidden;
-        }
-
-        @media (max-width: 680px){
-            .animated-infinity-scroll-x {
-                animation-name: slideRightAnimation;
-                animation-duration: 10s;
-                animation-timing-function: linear;
-                animation-delay: 0s;
-                animation-iteration-count: infinite;
-                animation-direction: normal;
-                animation-fill-mode: both;
-            }
-        }
-
         .list-meta {
             display: flex;
             align-items: center;
@@ -1050,5 +1022,65 @@
 
         renderFolders();
         renderPlaylists();
+    </script>
+    <script>
+        const PAUSA = 2000; // ms quieto antes de cada vuelta
+        const VELOCIDAD = 45; // píxeles por segundo
+        const movil = matchMedia('(max-width: 600px)');
+
+        function ajustar(caja) {
+            const pista = caja.querySelector('.animated-infinity-scroll-x');
+            const nombre = pista.dataset.nombre ??= pista.textContent.trim();
+
+            // Volver al estado normal antes de medir
+            pista.getAnimations().forEach(a => a.cancel());
+            pista.textContent = nombre;
+
+            // Si cabe (o no es móvil), no se mueve
+            if (!movil.matches || pista.getBoundingClientRect().width <= caja.clientWidth) return;
+
+            const original = document.createElement('span');
+            original.textContent = nombre;
+            const copia = original.cloneNode(true);
+            copia.setAttribute('aria-hidden', 'true');
+            pista.replaceChildren(original, copia);
+
+            const distancia = original.getBoundingClientRect().width; // nombre + 2 espacios
+            const total = PAUSA + distancia / VELOCIDAD * 1000;
+
+            pista.animate([{
+                    transform: 'translateX(0)',
+                    offset: 0
+                },
+                {
+                    transform: 'translateX(0)',
+                    offset: PAUSA / total
+                },
+                {
+                    transform: `translateX(-${distancia}px)`,
+                    offset: 1
+                }
+            ], {
+                duration: total,
+                iterations: Infinity
+            });
+        }
+
+        const cajas = document.querySelectorAll('.animated-container');
+        const anchos = new WeakMap();
+        const observador = new ResizeObserver(entradas => {
+            for (const {
+                    target,
+                    contentRect
+                }
+                of entradas) {
+                if (anchos.get(target) === contentRect.width) continue;
+                anchos.set(target, contentRect.width);
+                ajustar(target);
+            }
+        });
+
+        document.fonts.ready.then(() => cajas.forEach(c => observador.observe(c)));
+        movil.addEventListener('change', () => cajas.forEach(ajustar));
     </script>
 @endpush
