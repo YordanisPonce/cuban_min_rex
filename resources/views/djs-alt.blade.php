@@ -245,8 +245,8 @@
         .portrait img {
             width: 100%;
             height: 100%;
-            object-fit: fill;
-            object-position: center;
+            object-fit: cover !important;
+            object-position: top !important;
             transition: transform .4s
         }
 
@@ -513,11 +513,6 @@
 
             .sk-wrap {
                 padding: 1.5rem 1rem
-            }
-
-            .portrait img {
-                object-fit: cover !important;
-                object-position: top !important;
             }
         }
 
