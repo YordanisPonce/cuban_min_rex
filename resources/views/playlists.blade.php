@@ -621,6 +621,35 @@
         }
 
         /* PLAYLIST LIST */
+
+        @keyframes slideRightAnimation {
+            0% {
+                transform: translateX(100%);
+                opacity: 1;
+            }
+
+            100% {
+                transform: translateX(-100%);
+                opacity: 1;
+            }
+        }
+
+        .animated-container{
+            overflow: hidden;
+        }
+
+        @media (max-width: 680px){
+            .animated-infinity-scroll-x {
+                animation-name: slideRightAnimation;
+                animation-duration: 10s;
+                animation-timing-function: linear;
+                animation-delay: 0s;
+                animation-iteration-count: infinite;
+                animation-direction: normal;
+                animation-fill-mode: both;
+            }
+        }
+
         .list-meta {
             display: flex;
             align-items: center;
@@ -1004,7 +1033,7 @@
             listEl.innerHTML = items.map((p, i) => `
     <div class="pl-item" data-name="${p.name}" data-url="${p.url}" style="animation-delay:${i * 40}ms">
       <div class="pl-cover"><img src="${p.img}" alt="${p.name}" loading="lazy"><div class="pl-play"><i class="fas fa-arrow-right"></i></div></div>
-      <div class="pl-info"><h4>${p.name}</h4><p>${p.artist}</p></div>
+      <div class="pl-info animated-container"><h4 class="animated-infinity-scroll-x">${p.name}</h4><p>${p.artist}</p></div>
       <span class="pl-folder-tag">${p.folder}</span>
       <span class="pl-count"><i class="fas fa-music"></i> ${p.items} <b class="hidden-xs">${p.items > 1 ? 'Tracks' : 'Track'}</b></span>
       <a class="pl-open" href="${p.url}"><i class="fas fa-arrow-right"></i></a>

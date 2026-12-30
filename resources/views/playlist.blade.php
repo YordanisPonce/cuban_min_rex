@@ -38,6 +38,34 @@
             display: flex;
             gap: 20px;
         }
+        
+        @keyframes slideRightAnimation {
+            0% {
+                transform: translateX(100%);
+                opacity: 1;
+            }
+
+            100% {
+                transform: translateX(-100%);
+                opacity: 1;
+            }
+        }
+
+        .animated-container{
+            overflow: hidden;
+        }
+
+        @media (max-width: 680px){
+            .animated-infinity-scroll-x {
+                animation-name: slideRightAnimation;
+                animation-duration: 10s;
+                animation-timing-function: linear;
+                animation-delay: 0s;
+                animation-iteration-count: infinite;
+                animation-direction: normal;
+                animation-fill-mode: both;
+            }
+        }
     </style>
     @if($playlist->canBeDownload())
     <style>
@@ -112,7 +140,7 @@
             } else {
                 tl.innerHTML += `<div class="track-row" id="${t.id}">
                     <div style="position:relative;text-align:center;"><span class="track-num">${i + 1}</span><div class="track-play-icon" onclick="handleCardPlay(${t.id})"><i class="fas fa-play"></i></div></div>
-                    <div class="track-info"><img class="track-cover" src="${t.img}" alt="${t.title}"><div style="min-width:0;"><div class="track-title"><a href="${t.info}">${t.title}</a></div><div class="track-artist">${t.artist}</div></div></div>
+                    <div class="track-info"><img class="track-cover" src="${t.img}" alt="${t.title}"><div style="min-width:0;"><div class="track-title animated-container"><a class="animated-infinity-scroll-x" href="${t.info}">${t.title}</a></div><div class="track-artist">${t.artist}</div></div></div>
                     <div class="track-downloads"><i class="fas fa-download" style="margin-right:3px;font-size:.65rem;"></i>${t.downloads}</div>
                     <div class="track-price">${t.price}</div><div><a class="btn-secondary add-to-cart" href="${t.addToCart}"><i class="fas fa-cart-plus"></i> <span>Añadir</span></a></div>
                 </div>`;
